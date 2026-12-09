@@ -11,6 +11,7 @@ import {
   type PlayerState,
   type Scorecard,
   type ScoreTotals,
+  type ThrowSize,
 } from './types';
 
 const NUMBER_WORDS = ['zero', 'one', 'two', 'three', 'four', 'five'];
@@ -34,6 +35,14 @@ const hasRun = (counts: readonly number[], length: number): boolean => {
 const isFullHouse = (counts: readonly number[]): boolean => counts.includes(3) && counts.includes(2);
 
 export const sumDice = (dice: readonly number[]): number => dice.reduce((a, b) => a + b, 0);
+
+/** What the table learns about a throw of `diceRolled` dice. */
+export const throwSizeOf = (diceRolled: number): ThrowSize => (diceRolled === 1 ? 'one' : 'multiple');
+
+/** A turn's throws as the table sees them: "several dice, then one die". */
+export const describeThrows = (sizes: readonly ThrowSize[]): string => (
+  sizes.map((size) => (size === 'one' ? 'one die' : 'several dice')).join(', then ')
+);
 
 export const sortDice = (dice: readonly number[]): number[] => [...dice].sort((a, b) => a - b);
 

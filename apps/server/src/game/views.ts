@@ -1,4 +1,5 @@
 import {
+  describeThrows,
   CATEGORIES,
   CATEGORY_LABELS,
   MAX_ROLLS,
@@ -26,9 +27,9 @@ function redactTurn(game: GameState, turn: Turn, viewer: Viewer): Turn {
   const { dice, truthful, rolls, ...open } = turn;
   return {
     ...open,
-    rolls: rolls.map(({ rollNumber, diceRolled, statement }) => ({
+    rolls: rolls.map(({ rollNumber, throwSize, statement }) => ({
       rollNumber,
-      diceRolled,
+      throwSize,
       ...(statement ? { statement } : {}),
     })),
     // A challenge lifts the cup: the final dice become public, the roll-by-roll path does not.
@@ -83,7 +84,8 @@ const rollAction = (first: boolean): LegalAction => (first
 
 const ANNOUNCE_ACTION: LegalAction = {
   type: 'announce',
-  description: 'Optional, once per roll: tell the table something about this roll, true or false. Not binding.',
+  description: 'Optional, as often as you like once you have thrown: tell your opponent what you hold, true or false. '
+    + 'They see it at once. Not binding.',
   example: { type: 'announce', message: 'Three sixes already.', dice: [6, 6, 6, 2, 1], thought: 'why' },
 };
 
@@ -118,7 +120,7 @@ export function buildYou(game: GameState, playerId: string): YouView | undefined
   if (needsYourInput && turn) {
     if (rolling) {
       const canRoll = rollsUsed < MAX_ROLLS;
-      const canAnnounce = rollsUsed > 0 && !turn.rolls[rollsUsed - 1].statement;
+      const canAnnounce = rollsUsed > 0;
       legalActions = [
         ...(canRoll ? [rollAction(rollsUsed === 0)] : []),
         ...(canAnnounce ? [ANNOUNCE_ACTION] : []),
@@ -131,9 +133,9 @@ export function buildYou(game: GameState, playerId: string): YouView | undefined
           : `You hold ${dice?.join(' ')} and have no rolls left. Make your binding claim (a box and five dice).`;
     } else if (turn.claim) {
       const { claim } = turn;
-      const thrown = turn.rolls.map((r) => r.diceRolled).join(', ');
+      const thrown = describeThrows(turn.rolls.map((r) => r.throwSize));
       legalActions = RESPONSE_ACTIONS;
-      reasonForInput = `${opponent?.name ?? 'Your opponent'} threw ${thrown} dice and claims ${CATEGORY_LABELS[claim.category]} with `
+      reasonForInput = `${opponent?.name ?? 'Your opponent'} threw ${thrown} and claims ${CATEGORY_LABELS[claim.category]} with `
         + `${claim.dice.join(' ')} for ${claim.value} points. It is true if they really hold ${claim.comboText}. `
         + `Accept, or challenge: a lie scores them 0 in that box instead, a true claim costs you ${claim.value}.`;
     }

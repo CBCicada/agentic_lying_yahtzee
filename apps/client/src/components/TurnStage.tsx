@@ -1,6 +1,7 @@
 import {
   CATEGORY_LABELS,
   DICE_COUNT,
+  describeThrows,
   MAX_ROLLS,
   type GameView,
   type PlayerState,
@@ -23,6 +24,10 @@ function LiveTurn({ turn, roller, opponent, responding }: {
 }) {
   const { claim } = turn;
   const throws = turn.rolls.map((roll) => roll.diceRolled);
+  // The god view has the exact counts; the table only ever sees one die or several.
+  const thrownText = throws.every((count) => count !== undefined)
+    ? `${throws.join(', then ')} ${throws.at(-1) === 1 ? 'die' : 'dice'}`
+    : describeThrows(turn.rolls.map((roll) => roll.throwSize));
   const statement = turn.rolls.filter((roll) => roll.statement).at(-1)?.statement;
 
   return (
@@ -46,7 +51,7 @@ function LiveTurn({ turn, roller, opponent, responding }: {
 
       {throws.length > 0 && (
         <p className="stage-quiet">
-          Threw {throws.join(', then ')} {throws.at(-1) === 1 ? 'die' : 'dice'}
+          Threw {thrownText}
           {!turn.dice && ' \u00b7 hidden under the cup'}
         </p>
       )}

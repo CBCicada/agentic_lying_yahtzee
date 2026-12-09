@@ -1,4 +1,4 @@
-import { DICE_COUNT } from '@yahtzee/shared';
+import { DICE_COUNT, throwSizeOf, type ThrowSize } from '@yahtzee/shared';
 
 /** What a roller is building toward; decides which dice are worth keeping. */
 export type Aim =
@@ -17,9 +17,9 @@ export interface Arrangement {
 }
 
 export interface Plausibility {
-  /** P(combo) for a roller who keeps the best dice for it but throws exactly the observed counts. */
+  /** P(combo) for a roller who keeps the best dice for it but rethrows as the observed throw sizes say. */
   forced: number;
-  /** P(combo) among chases that keep only useful dice and match the observed counts; null when hardly any do. */
+  /** P(combo) among chases that keep only useful dice and match the observed throw sizes; null when hardly any do. */
   chase: number | null;
   estimate: number;
 }
@@ -135,22 +135,24 @@ export function rollout(
 }
 
 /**
- * How believable a combo is given only the number of dice thrown on each roll.
- * Blends two honest rollers: one forced to throw the observed counts whatever they hold,
- * and one who keeps exactly the useful dice and happens to produce the observed counts.
+ * How believable a combo is given only whether each throw was one die or several.
+ * Blends two honest rollers: one forced to rethrow in the observed sizes whatever they hold,
+ * and one who keeps exactly the useful dice and happens to produce the observed sizes.
  */
 export function plausibility(
   aim: Aim,
   satisfied: (dice: readonly number[]) => boolean,
-  thrown: readonly number[],
+  sizes: readonly ThrowSize[],
   sims: number,
 ): Plausibility {
   let forcedHits = 0;
   for (let i = 0; i < sims; i += 1) {
     let hand = Array.from({ length: DICE_COUNT }, rollDie);
-    for (let roll = 1; roll < thrown.length; roll += 1) {
-      const { ordered } = arrange(hand, aim, thrown.length - roll);
-      for (let j = DICE_COUNT - thrown[roll]; j < DICE_COUNT; j += 1) ordered[j] = rollDie();
+    for (let roll = 1; roll < sizes.length; roll += 1) {
+      const { ordered, useful } = arrange(hand, aim, sizes.length - roll);
+      // "one" is exactly one die; "multiple" is at least two, and as many as the chase would rethrow.
+      const rethrow = sizes[roll] === 'one' ? 1 : Math.max(2, DICE_COUNT - useful);
+      for (let j = DICE_COUNT - rethrow; j < DICE_COUNT; j += 1) ordered[j] = rollDie();
       hand = ordered;
     }
     if (satisfied(hand)) forcedHits += 1;
@@ -161,9 +163,9 @@ export function plausibility(
   for (let i = 0; i < sims * 2; i += 1) {
     let hand = Array.from({ length: DICE_COUNT }, rollDie);
     let consistent = true;
-    for (let roll = 1; roll < thrown.length; roll += 1) {
-      const { ordered, useful } = arrange(hand, aim, thrown.length - roll);
-      if (DICE_COUNT - useful !== thrown[roll]) {
+    for (let roll = 1; roll < sizes.length; roll += 1) {
+      const { ordered, useful } = arrange(hand, aim, sizes.length - roll);
+      if (useful === DICE_COUNT || throwSizeOf(DICE_COUNT - useful) !== sizes[roll]) {
         consistent = false;
         break;
       }

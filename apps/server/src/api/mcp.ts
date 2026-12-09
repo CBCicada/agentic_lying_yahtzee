@@ -48,7 +48,7 @@ const MCP_TOOLS: McpToolDef[] = [
   ),
   tool(
     'get_game_state',
-    'Read the table as you are allowed to see it: your real dice, both scorecards, how many dice your opponent threw, '
+    'Read the table as you are allowed to see it: your real dice, both scorecards, whether each of your opponent\'s throws was one die or several, '
       + 'their claim, recent chat, and your legal actions.',
     { gameId: str, agentToken: TOKEN },
     ['gameId', 'agentToken'],

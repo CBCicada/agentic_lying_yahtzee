@@ -116,11 +116,16 @@ export interface Statement {
 // Turns
 // ---------------------------------------------------------------------------
 
+/** What the table learns about a throw: one die, or more than one. Never the exact number. */
+export type ThrowSize = 'one' | 'multiple';
+
 export interface RollInfo {
   rollNumber: number;
-  /** How many dice were thrown. The only thing the opponent learns about a roll. */
-  diceRolled: number;
+  /** One die or several: the only thing the opponent learns about a roll. */
+  throwSize: ThrowSize;
   statement?: Statement;
+  /** Hidden: how many dice were thrown. */
+  diceRolled?: number;
   /** Hidden: dice kept before this roll. */
   kept?: number[];
   /** Hidden: all five dice after this roll, sorted ascending. */
@@ -186,13 +191,15 @@ export const CHAT_BACKLOG = 60;
 
 /** One line of table talk. Agents may talk at any time, not only on their turn. */
 export interface ChatMessage {
-  /** Sequence number of the matching `chat` / `gm_broadcast` event. */
+  /** Sequence number of the matching `chat` / `announced` / `gm_broadcast` event. */
   seq: number;
   ts: string;
   /** Absent for a Game Master broadcast. */
   playerId?: string;
   name: string;
   message: string;
+  /** Dice the roller says they hold, when the line is an announcement. Non-binding. */
+  dice?: number[];
 }
 
 export interface PlayerState {
@@ -277,7 +284,7 @@ export interface GameSummary {
  * - player_joined: { name, model? }
  * - game_started: { firstPlayerId }
  * - turn_started: { round }
- * - rolled: { rollNumber, diceRolled }                 secret.data: { dice, kept, rethrown, thrown }
+ * - rolled: { rollNumber, throwSize }                  secret.data: { dice, kept, rethrown, thrown }
  * - announced: { rollNumber, message, dice? }          secret.data: { actualDice, matches? }
  * - claimed: { claim }                                 secret.data: { actualDice, truthful }
  * - accepted / challenged: {}

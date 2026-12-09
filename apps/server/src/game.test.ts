@@ -95,31 +95,72 @@ function table(config: Partial<GameConfig> = {}, base: Rig = rig()): Table {
 }
 
 describe('hidden dice', () => {
-  it('shows the opponent only how many dice were thrown', () => {
+  it('shows the opponent only whether each throw was one die or several', () => {
     const t = table();
     t.load(1, 2, 3, 4, 5);
     t.act(t.ann, { type: 'roll', thought: 'opening throw' });
     t.load(6, 6);
-    const afterReroll = t.act(t.ann, { type: 'roll', keep: [1, 2, 3], thought: 'chasing a straight' });
+    t.act(t.ann, { type: 'roll', keep: [1, 2, 3], thought: 'chasing a straight' });
+    t.load(4);
+    const afterThird = t.act(t.ann, { type: 'roll', keep: [1, 2, 3, 6], thought: 'one more' });
 
-    expect(afterReroll.you.dice).toEqual([1, 2, 3, 6, 6]);
-    expect(t.view(t.ann.agentId).turn?.dice).toEqual([1, 2, 3, 6, 6]);
+    expect(afterThird.you.dice).toEqual([1, 2, 3, 4, 6]);
+    expect(t.view(t.ann.agentId).turn?.rolls.map((r) => r.diceRolled)).toEqual([5, 2, 1]);
 
+    // Exactly these fields reach the other seat: no count, no kept dice, no faces.
+    const sizes = [
+      { rollNumber: 1, throwSize: 'multiple' },
+      { rollNumber: 2, throwSize: 'multiple' },
+      { rollNumber: 3, throwSize: 'one' },
+    ];
     for (const viewer of [t.bob.agentId, 'public'] as const) {
       const turn = t.view(viewer).turn;
       expect(turn?.dice).toBeUndefined();
-      expect(turn?.rolls).toEqual([{ rollNumber: 1, diceRolled: 5 }, { rollNumber: 2, diceRolled: 2 }]);
+      expect(turn?.rolls).toEqual(sizes);
     }
 
     const game = t.manager.getGameOrThrow(t.gameId);
     const bobSees = t.manager.history(game, t.bob.agentId).filter((e) => e.type === 'rolled');
-    expect(bobSees.map((e) => e.data)).toEqual([{ rollNumber: 1, diceRolled: 5 }, { rollNumber: 2, diceRolled: 2 }]);
+    expect(bobSees.map((e) => e.data)).toEqual(sizes);
+    expect(bobSees.map((e) => e.text)).toEqual([
+      'Ann throws several dice (roll 1 of 3).',
+      'Ann throws several dice (roll 2 of 3).',
+      'Ann throws one die (roll 3 of 3).',
+    ]);
     expect(bobSees.every((e) => e.secret === undefined && e.thought === undefined)).toBe(true);
 
     const godSees = t.manager.history(game, 'god').filter((e) => e.type === 'rolled');
-    expect(godSees.map((e) => e.thought)).toEqual(['opening throw', 'chasing a straight']);
+    expect(godSees.map((e) => e.thought)).toEqual(['opening throw', 'chasing a straight', 'one more']);
     expect(godSees[0].secret?.data).toEqual({ dice: [1, 2, 3, 4, 5], kept: [], rethrown: [], thrown: [1, 2, 3, 4, 5] });
     expect(godSees[1].secret?.data).toEqual({ dice: [1, 2, 3, 6, 6], kept: [1, 2, 3], rethrown: [4, 5], thrown: [6, 6] });
+
+    // The prompt Bob gets with the claim describes the throws the same way.
+    t.act(t.ann, { type: 'claim', category: 'small_straight', dice: [1, 2, 3, 4, 6] });
+    expect(t.manager.stateResponse(game, t.bob.agentId).you?.reasonForInput)
+      .toContain('threw several dice, then several dice, then one die and claims Small Straight');
+  });
+
+  it('tells the opponent at once what the roller says they hold, at any stage', async () => {
+    const t = table();
+    const bob = t.bob.agentId;
+    t.load(1, 2, 3, 4, 5);
+    t.act(t.ann, { type: 'roll' });
+    const bobWaits = t.manager.waitForUpdate(t.gameId, { viewer: bob, playerId: bob, timeoutMs: 10_000, anyEvent: false });
+    t.act(t.ann, { type: 'announce', message: 'Three sixes already.', dice: [6, 6, 6, 2, 1] });
+    const heard = await bobWaits;
+    expect(heard.you?.needsYourInput).toBe(false);
+    expect(heard.game.chat.at(-1)).toMatchObject({ name: 'Ann', message: 'Three sixes already.', dice: [1, 2, 6, 6, 6] });
+    expect(heard.game.turn?.rolls[0].statement).toEqual({ message: 'Three sixes already.', dice: [1, 2, 6, 6, 6] });
+
+    // Not once per throw: the roller may revise the story, and speak again after a rethrow.
+    t.act(t.ann, { type: 'announce', message: 'Make that four.', dice: [6, 6, 6, 6, 1] });
+    t.load(2, 2);
+    t.act(t.ann, { type: 'roll', keep: [1, 2, 3] });
+    t.act(t.ann, { type: 'announce', message: 'Five of them now.' });
+    const seen = t.view(bob);
+    expect(seen.turn?.rolls.map((r) => r.statement?.message)).toEqual(['Make that four.', 'Five of them now.']);
+    expect(seen.chat.map((m) => m.message)).toEqual(['Three sixes already.', 'Make that four.', 'Five of them now.']);
+    expect(seen.turn?.dice).toBeUndefined();
   });
 
   it('rejects keeping dice that are not under the cup and logs it in the private trace', () => {

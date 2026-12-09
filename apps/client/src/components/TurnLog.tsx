@@ -14,7 +14,7 @@ function TurnRow({ turn, players }: { turn: Turn; players: PlayerState[] }) {
           {seat >= 0 ? players[seat].name : turn.playerId}
         </span>
       </td>
-      <td className="num">{turn.rolls.map((roll) => roll.diceRolled).join('-')}</td>
+      <td className="num">{turn.rolls.map((roll) => roll.diceRolled ?? (roll.throwSize === 'one' ? '1' : '2+')).join('-')}</td>
       <td>{turn.dice ? <DiceRow dice={turn.dice} size={16} /> : <span className="log-hidden">hidden</span>}</td>
       <td>
         {claim ? (
@@ -60,7 +60,7 @@ export function TurnLog({ history, players }: { history: readonly Turn[]; player
           <tr>
             <th className="num">Rd</th>
             <th>Roller</th>
-            <th className="num" title="Dice thrown on each roll">Rolls</th>
+            <th className="num" title="Dice thrown on each roll; 2+ while the exact count is hidden">Rolls</th>
             <th>Real dice</th>
             <th>Claim</th>
             <th>Truthful</th>

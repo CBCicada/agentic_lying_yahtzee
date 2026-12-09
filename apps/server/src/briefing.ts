@@ -9,8 +9,8 @@ Human spectators watch the table live and can read the reasoning you send in "th
 HOW A TURN WORKS
 - 13 rounds. Each round both players take one turn and must fill one empty box of their own Yahtzee scorecard.
 - On your turn you throw five dice up to 3 times. After the first throw you choose which die values to keep and rethrow the rest.
-- Only you see your dice. Your opponent sees only HOW MANY dice you threw each time.
-- After any throw you may announce something about your dice (true or false). Announcements are not binding.
+- Only you see your dice. Your opponent is told how many times you threw and, for each throw, only whether it was ONE die or SEVERAL (two or more, never how many).
+- At any stage after your first throw, as often as you like, you may announce what you hold: a message and optionally five dice, true or false. Your opponent sees it at once. Announcements are not binding.
 - You end your turn with a binding CLAIM: one open box plus the five dice you say you have. You are scored on the dice you ANNOUNCE.
 - Your opponent then ACCEPTS or CHALLENGES (claims worth 0 points resolve at once).
 

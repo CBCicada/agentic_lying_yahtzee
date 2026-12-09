@@ -1,4 +1,5 @@
 import {
+  describeThrows,
   CATEGORY_LABELS,
   DICE_COUNT,
   MAX_ROLLS,
@@ -24,6 +25,7 @@ import {
   type PlayerState,
   type Scorecard,
   type Turn,
+  type ThrowSize,
   type YouView,
 } from '@yahtzee/shared';
 import { arrange, countFaces, modalFace, plausibility, rollout, type Aim } from './odds';
@@ -202,10 +204,6 @@ function claimRecord(history: readonly Turn[], rollerId: string) {
   return record;
 }
 
-const throwsText = (thrown: readonly number[]): string => (
-  thrown.length === 1 ? 'all five dice once' : `${thrown.join(', then ')} dice`
-);
-
 // ---------------------------------------------------------------------------
 // Responding
 // ---------------------------------------------------------------------------
@@ -219,9 +217,9 @@ function respond(
   talk: readonly ChatMessage[],
 ): AgentAction {
   const [roller] = seats(game, turn.playerId);
-  const thrown = turn.rolls.map((roll) => roll.diceRolled);
+  const sizes = turn.rolls.map((roll) => roll.throwSize);
   const chase = chaseFor(claim.combo, claim.category, roller.scorecard);
-  const odds = plausibility(chase.aim, chase.satisfied, thrown, RESPONSE_SIMS);
+  const odds = plausibility(chase.aim, chase.satisfied, sizes, RESPONSE_SIMS);
   const record = claimRecord(game.history, roller.id);
   const unusedRolls = MAX_ROLLS - turn.rolls.length;
   const lieRate = (1 + record.caught) / (7 + record.challenged);
@@ -259,7 +257,7 @@ function respond(
   );
   const challenge = lie > bar;
 
-  const misfit = odds.chase === null && thrown.length > 1 ? ', and the number of dice they kept does not even fit that chase' : '';
+  const misfit = odds.chase === null && sizes.length > 1 ? ', and the size of their rethrows does not even fit that chase' : '';
   const past = record.challenged === 0
     ? 'they have not been challenged yet'
     : `challenges have caught them lying ${record.caught} of ${record.challenged} times`;
@@ -268,7 +266,7 @@ function respond(
     : '';
   const barText = `my ${pct(bar)} bar${desperate ? `, lowered because I trail by ${deficit}` : ''}`;
   const thought = [
-    `They threw ${throwsText(thrown)} and claim ${claim.comboText} in ${label(claim.category)} for ${claim.value}.`,
+    `They threw ${describeThrows(sizes)} and claim ${claim.comboText} in ${label(claim.category)} for ${claim.value}.`,
     `With those throws an honest chase lands that about ${pct(odds.estimate)} of the time${misfit}; ${past}${early}, so from the dice alone I put the chance of a lie near ${pct(fromDice)}.`,
     ...(tells.length > 0 ? [`Talk is cheap, but ${tells.join(' and ')}, which nudges me to ${pct(lie)}.`] : []),
     challenge
@@ -454,7 +452,7 @@ function bestBluff(
   lies: readonly Option[],
   honest: Option,
   card: Scorecard,
-  thrown: readonly number[],
+  sizes: readonly ThrowSize[],
   challengeRate: number,
   fade: number,
   profile: BotProfile,
@@ -467,7 +465,7 @@ function bestBluff(
     const chase = chaseFor(option.combo, option.category, card);
     let story = stories.get(chase.key);
     if (story === undefined) {
-      story = plausibility(chase.aim, chase.satisfied, thrown, STORY_SIMS).estimate;
+      story = plausibility(chase.aim, chase.satisfied, sizes, STORY_SIMS).estimate;
       stories.set(chase.key, story);
     }
     if (!profile.evDriven && story < profile.storyFloor) continue;
@@ -489,12 +487,12 @@ function claim(game: GameView, you: YouView, dice: readonly number[], turn: Turn
   const { truths, lies } = claimMenu(me.scorecard, dice, fade);
   const honest = truths[0];
   const honestWorth = worth(honest.category, honest.value, fade);
-  const thrown = turn.rolls.map((roll) => roll.diceRolled);
+  const sizes = turn.rolls.map((roll) => roll.throwSize);
   const mine = claimRecord(game.history, you.playerId);
   const challengeRate = (0.9 + mine.challenged) / (3 + mine.claims);
 
   const bluff = profile.evDriven || profile.bluffRate > 0
-    ? bestBluff(lies, honest, me.scorecard, thrown, challengeRate, fade, profile)
+    ? bestBluff(lies, honest, me.scorecard, sizes, challengeRate, fade, profile)
     : null;
   const lieChance = profile.bluffRate * (honest.value >= 25 ? 0.3 : honest.value >= 15 ? 0.65 : 1);
 
@@ -507,7 +505,7 @@ function claim(game: GameView, you: YouView, dice: readonly number[], turn: Turn
       message: `I have ${describeCombo(option.combo)}.`,
       thought: `My real dice are ${fmt(dice)}; the best truthful line is ${standText(honest)}. `
         + `Instead I announce ${fmt(option.dice)} in ${label(option.category)} for ${option.value}, claiming ${describeCombo(option.combo)} that I do not hold. `
-        + `I threw ${throwsText(thrown)}, so the story holds up about ${pct(bluff.story)} of the time for anyone doing the math, and they have challenged ${mine.challenged} of my ${mine.claims} scoring claims`
+        + `All they know is that I threw ${describeThrows(sizes)}, so the story holds up about ${pct(bluff.story)} of the time for anyone doing the math, and they have challenged ${mine.challenged} of my ${mine.claims} scoring claims`
         + (profile.evDriven
           ? `: with a ${pct(bluff.risk)} challenge risk that is worth about ${bluff.ev.toFixed(1)} against ${honestWorth.toFixed(1)} for the truth.`
           : `; I lie in about ${pct(lieChance)} of spots like this, and if I am caught the box scores 0.`),

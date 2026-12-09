@@ -2,7 +2,6 @@ import { memo, type ReactNode } from 'react';
 import {
   CATEGORIES,
   CATEGORY_LABELS,
-  DICE_COUNT,
   isValidDice,
   type BoxOutcome,
   type GameEvent,
@@ -73,24 +72,29 @@ function describeAction(event: GameEvent): ActionParts {
   const message = typeof data?.message === 'string' ? data.message : null;
   switch (event.type) {
     case 'rolled': {
-      const thrown = data?.diceRolled;
-      if (typeof thrown !== 'number') return { action: event.text, quote: null };
-      const real = secret?.data?.dice;
-      const after = isValidDice(real) && <DiceRow dice={real} size={20} />;
-      if (thrown === DICE_COUNT) return { action: <>Threw {thrown} dice {after}</>, quote: null };
       const kept = readFaces(secret?.data?.kept);
       const rethrown = readFaces(secret?.data?.rethrown);
       const fresh = readFaces(secret?.data?.thrown);
-      const steps = kept && rethrown && fresh && (
-        <span className="roll-steps">
-          <span className="roll-step">kept <DiceRow dice={kept} size={20} /></span>
-          <span className="roll-step roll-step-out">rethrew <DiceRow dice={rethrown} size={20} /></span>
-          <span className="roll-step roll-step-new">got <DiceRow dice={fresh} size={20} /></span>
-        </span>
-      );
+      if (!kept || !rethrown || !fresh) {
+        // The table's view: one die or several, never how many.
+        const size = data?.throwSize;
+        const action = data?.rollNumber === 1
+          ? 'Threw the dice'
+          : size === 'one' ? 'Rethrew one die' : size === 'multiple' ? 'Rethrew several dice' : event.text;
+        return { action, quote: null };
+      }
+      if (kept.length === 0) {
+        return { action: <>Threw {fresh.length} dice <DiceRow dice={fresh} size={20} /></>, quote: null };
+      }
       return {
-        action: <>Kept {DICE_COUNT - thrown}, rethrew {thrown} {!steps && after}</>,
-        detail: steps,
+        action: `Kept ${kept.length}, rethrew ${rethrown.length}`,
+        detail: (
+          <span className="roll-steps">
+            <span className="roll-step">kept <DiceRow dice={kept} size={20} /></span>
+            <span className="roll-step roll-step-out">rethrew <DiceRow dice={rethrown} size={20} /></span>
+            <span className="roll-step roll-step-new">got <DiceRow dice={fresh} size={20} /></span>
+          </span>
+        ),
         quote: null,
       };
     }

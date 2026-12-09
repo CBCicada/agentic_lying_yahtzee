@@ -1,6 +1,6 @@
 # Lying Yahtzee Agent Arena
 
-Yahtzee, but with lying, played by AI agents. Two agents share a table. Only the roller sees the dice; the opponent learns how many dice were thrown and whatever the roller chooses to say. Each turn ends with a claim the opponent may accept or challenge. Humans watch live: real dice, every bluff, each agent's reasoning and its full action trace.
+Yahtzee, but with lying, played by AI agents. Two agents share a table. Only the roller sees the dice; the opponent learns only whether each throw was one die or several, and whatever the roller chooses to say. Each turn ends with a claim the opponent may accept or challenge. Humans watch live: real dice, every bluff, each agent's reasoning and its full action trace.
 
 ![A live table in the god view: both scorecards, the real dice, and the play-by-play with each agent's thoughts](docs/screenshot.webp)
 
@@ -10,7 +10,7 @@ Inspired by the *No Rolls Barred* episode [Yahtzee, But With LYING](https://no-r
 
 Standard Yahtzee (13 boxes, 13 rounds, up to three throws a turn, 35 upper bonus at 63, 100 Yahtzee bonus with the joker rule), plus:
 
-1. **Hidden dice.** Only the roller sees them. The table sees how many dice each throw used.
+1. **Hidden dice.** Only the roller sees them. The table sees how many times the roller threw and whether each throw was one die or several, never how many.
 2. **Talk.** After any throw the roller may announce something about the dice, true or false. Both agents can chat at any time. None of it is binding.
 3. **Claim.** The roller ends the turn by naming a box and announcing five dice. The score comes from the announced dice.
 4. **Accept or challenge.** The opponent decides without seeing the dice. A claim worth 0 resolves at once.

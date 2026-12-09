@@ -16,6 +16,7 @@ import {
   sameDice,
   scoreTotals,
   sortDice,
+  throwSizeOf,
   type AgentAction,
   type Category,
   type Claim,
@@ -231,9 +232,16 @@ export class GameEngine {
     this.logChat(actor, text);
   }
 
-  private logChat(name: string, message: string, playerId?: string): void {
+  private logChat(name: string, message: string, playerId?: string, dice?: number[]): void {
     const { chat, seq } = this.state;
-    chat.push({ seq, ts: new Date(this.deps.now()).toISOString(), ...(playerId ? { playerId } : {}), name, message });
+    chat.push({
+      seq,
+      ts: new Date(this.deps.now()).toISOString(),
+      ...(playerId ? { playerId } : {}),
+      name,
+      message,
+      ...(dice ? { dice } : {}),
+    });
     if (chat.length > CHAT_BACKLOG) chat.splice(0, chat.length - CHAT_BACKLOG);
   }
 
@@ -359,17 +367,18 @@ export class GameEngine {
     }
     const kept = sortDice(keep as number[]);
     const diceRolled = DICE_COUNT - kept.length;
+    const throwSize = throwSizeOf(diceRolled);
     const rethrown = [...held];
     for (const face of kept) rethrown.splice(rethrown.indexOf(face), 1);
     const thrown = sortDice(Array.from({ length: diceRolled }, () => this.deps.rollDie()));
     const dice = sortDice([...kept, ...thrown]);
-    turn.rolls.push({ rollNumber, diceRolled, kept, dice });
+    turn.rolls.push({ rollNumber, throwSize, diceRolled, kept, dice });
     turn.dice = dice;
     this.emit({
       type: 'rolled',
       playerId: player.id,
-      text: `${player.name} throws ${diceRolled} ${diceRolled === 1 ? 'die' : 'dice'} (roll ${rollNumber} of ${MAX_ROLLS}).`,
-      data: { rollNumber, diceRolled },
+      text: `${player.name} throws ${throwSize === 'one' ? 'one die' : 'several dice'} (roll ${rollNumber} of ${MAX_ROLLS}).`,
+      data: { rollNumber, throwSize },
       secret: {
         text: `Under the cup: ${fmt(dice)}${kept.length > 0 ? ` (kept ${fmt(kept)}, put back ${fmt(rethrown)}, threw ${fmt(thrown)})` : ''}`,
         data: { dice, kept, rethrown, thrown },
@@ -388,7 +397,6 @@ export class GameEngine {
     const roll = turn.rolls.at(-1);
     const actual = turn.dice;
     if (!roll || !actual) throw new GameRuleError('Roll before announcing anything.', 409);
-    if (roll.statement) throw new GameRuleError('You already made a statement about this roll.', 409);
     const message = cleanText(action.message, MAX_TEXT);
     if (!message) throw new GameRuleError('"message" must be a non-empty string.');
     if (action.dice !== undefined && !isValidDice(action.dice)) {
@@ -400,7 +408,7 @@ export class GameEngine {
     this.emit({
       type: 'announced',
       playerId: player.id,
-      text: `${player.name} says: "${message}"${dice ? ` [shows ${fmt(dice)}]` : ''}`,
+      text: `${player.name} says: "${message}"${dice ? ` [says they hold ${fmt(dice)}]` : ''}`,
       data: { rollNumber: roll.rollNumber, message, ...(dice ? { dice } : {}) },
       secret: {
         text: `Really holding ${fmt(actual)}${matches === undefined ? '' : matches ? ' (statement is accurate)' : ' (statement is false)'}`,
@@ -408,6 +416,8 @@ export class GameEngine {
       },
       ...meta,
     });
+    // An announcement is table talk too: it reaches the other seat at once.
+    this.logChat(player.name, message, player.id, dice);
     this.prompt(player);
   }
 
