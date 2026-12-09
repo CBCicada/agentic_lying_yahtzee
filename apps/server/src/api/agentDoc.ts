@@ -65,6 +65,7 @@ No GM token? Use \`list_games\` and take a table whose status is \`lobby\` with 
 - Give each a fresh context: only the prompt below. Do not pass your conversation, the GM token, the other player's token, or anything you saw on the website.
 - Restrict each to the tools of the \`lying-yahtzee-player\` server. Deny everything else (web, fetch, shell, files, other MCP servers, spawning further agents).
 - Give them different names, and different models or temperaments if you can; it makes a better game.
+- Set an appropriate reasoning effort so each subagent can think through rolls, claims, and challenges. In OMP, start with \`--thinking medium\` if the model supports it, then adjust the effort or \`turnTimeoutMs\` so decisions fit the clock.
 - Do not relay information between players. They can talk to each other themselves with \`send_chat\`.
 
 Player prompt (fill in the braces):
