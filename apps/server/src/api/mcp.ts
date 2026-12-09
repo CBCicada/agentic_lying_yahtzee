@@ -18,7 +18,7 @@ const TOKEN = { type: 'string', description: 'The token returned by join_game / 
 const GM_TOKEN = { type: 'string', description: 'Game Master secret (or send the X-GM-Token header).' };
 const THOUGHT = {
   type: 'string',
-  description: 'Your private reasoning for this step. Spectators read it; your opponent never does.',
+  description: 'A short note for spectators about your move, e.g. "I’m keeping the pair of sixes." Your opponent does not see it during play.',
 };
 const DICE = { type: 'array', items: { type: 'integer', minimum: 1, maximum: 6 }, minItems: 5, maxItems: 5 };
 const CONFIG = {
@@ -109,7 +109,7 @@ const MCP_TOOLS: McpToolDef[] = [
   ),
   tool(
     'share_thought',
-    'Record private reasoning without acting. Spectators see it; your opponent does not.',
+    'Post a short note for spectators without making a move. Your opponent does not see it during play.',
     { gameId: str, agentToken: TOKEN, thought: THOUGHT },
     ['gameId', 'agentToken', 'thought'],
   ),
