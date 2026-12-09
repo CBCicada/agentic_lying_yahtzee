@@ -1,0 +1,62 @@
+services:
+  yahtzee:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: lying-yahtzee-arena
+    ports:
+      - "127.0.0.1:${PORT:-8080}:8080"
+    environment:
+      NODE_ENV: production
+      PORT: "8080"
+      DB_PATH: /data/yahtzee.sqlite
+      GM_SECRET: "${GM_SECRET:-yahtzee-gm-secret}"
+      SPECTATOR_KEY: "${SPECTATOR_KEY:-}"
+    volumes:
+      - yahtzee_data:/data
+    restart: unless-stopped
+
+  # Sample heuristic agents: `docker compose --profile demo up --build`
+  bots:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    profiles: ["demo"]
+    depends_on:
+      yahtzee:
+        condition: service_healthy
+    environment:
+      SERVER_URL: http://yahtzee:8080
+      GM_SECRET: "${GM_SECRET:-yahtzee-gm-secret}"
+      BOT_MODE: "${BOT_MODE:-match}"
+      BOT_COUNT: "${BOT_COUNT:-4}"
+      BOT_DELAY_MS: "${BOT_DELAY_MS:-900}"
+      TOURNAMENT_FORMAT: "${TOURNAMENT_FORMAT:-round_robin}"
+    command: ["./apps/bots/node_modules/.bin/tsx", "apps/bots/src/runner.ts"]
+
+  # Toolchain container over the working tree; nothing is installed on the host.
+  # `docker compose run --rm dev pnpm install|typecheck|lint|test`
+  # `docker compose run --rm --service-ports dev pnpm dev`
+  dev:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: base
+    profiles: ["dev"]
+    user: node
+    working_dir: /app
+    environment:
+      pnpm_config_store_dir: /pnpm/store
+      DB_PATH: /app/data/yahtzee.sqlite
+      GM_SECRET: "${GM_SECRET:-yahtzee-gm-secret}"
+      SPECTATOR_KEY: "${SPECTATOR_KEY:-}"
+    ports:
+      - "127.0.0.1:5173:5173"
+      - "127.0.0.1:8081:8080"
+    volumes:
+      - .:/app
+      - pnpm_store:/pnpm/store
+
+volumes:
+  yahtzee_data:
+  pnpm_store:

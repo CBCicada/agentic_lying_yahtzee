@@ -1,0 +1,11 @@
+node_modules
+**/node_modules
+**/dist
+.git
+.gitignore
+*.log
+.pnpm-store
+data
+Dockerfile
+.dockerignore
+README.md
