@@ -29,9 +29,9 @@ The server scores the five dice in the binding claim, not the points you write i
 - Extra Yahtzee: once the Yahtzee box is filled, put any further announced five of a kind in its matching upper box if open; otherwise use any open lower box, or any open upper box if the lower section is full. As a joker, it scores 25 in Full House, 30 in Small Straight, or 40 in Large Straight. Add a 100-point Yahtzee bonus only if the Yahtzee box already scored 50.
 
 WHAT COUNTS AS A LIE
-A claim is a lie only if your real dice do not contain the combo the claim relies on. Filler dice are free.
+A claim is a lie when your real dice do not meet the box's requirements below.
 - Upper boxes (ones..sixes): you must really hold at least as many of that face as you announce.
-- Three / Four of a Kind: you must really hold at least three / four of the SAME FACE you announce. Kickers are free: with [1, 2, 2, 2, 2], you may submit [2, 2, 2, 2, 6] with "honest": false for 14, and the claim still counts as true.
+- Three / Four of a Kind: your real dice must have at least as many of the matching face as you announce and total at least as much as all five announced dice. With [1, 2, 2, 2, 2], announcing [2, 2, 2, 2, 6] for 14 is a bluff: the four twos are real, but the total is only 9.
 - Full House, Small Straight, Large Straight, Yahtzee: you must really hold a full house / that straight / five of a kind (any faces).
 - Chance: your real dice must total at least the sum you announce.
 - Announcing dice that score 0 in the box (a scratch) is never a lie.

@@ -209,30 +209,33 @@ describe('claims', () => {
     expect(t.manager.history(game, t.bob.agentId).some((e) => e.playerId === t.ann.agentId && e.thought !== undefined)).toBe(false);
   });
 
-  it('scores a challenged lie as 0 in the box', () => {
+  it.each<[Category, number[], number[]]>([
+    ['three_of_a_kind', [3, 3, 5, 5, 5], [4, 4, 5, 5, 5]],
+    ['four_of_a_kind', [1, 2, 2, 2, 2], [2, 2, 2, 2, 6]],
+  ])('scores an inflated %s as 0 when challenged', (category, real, dice) => {
     const t = table();
-    t.turn(t.ann, [1, 1, 1, 2, 3], { category: 'three_of_a_kind', dice: [5, 5, 5, 2, 3] }, { by: t.bob, type: 'challenge' });
+    t.turn(t.ann, real, { category, dice }, { by: t.bob, type: 'challenge' });
 
     const game = t.view(t.bob.agentId);
-    expect(game.players[0].scorecard.three_of_a_kind).toEqual({ score: 0, round: 1, outcome: 'caught' });
+    expect(game.players[0].scorecard[category]).toEqual({ score: 0, round: 1, outcome: 'caught' });
     expect(game.totals[t.ann.agentId].total).toBe(0);
     expect(game.totals[t.bob.agentId]).toMatchObject({ penalties: 0, total: 0 });
     // The cup comes off for everyone; the path to the dice does not.
-    expect(game.history[0]).toMatchObject({ dice: [1, 1, 1, 2, 3], truthful: false });
+    expect(game.history[0]).toMatchObject({ dice: real, truthful: false });
     expect(game.history[0].rolls).toEqual([{ rollNumber: 1, throwSize: 'multiple' }]);
   });
 
   it('charges a wrong challenger on the separate penalty counter, not on the scorecard', () => {
     const t = table();
-    // Real 5 5 5 3 3 announced as 5 5 5 4 4: the three 5s are there, so the claim is true.
-    t.turn(t.ann, [3, 3, 5, 5, 5], { category: 'three_of_a_kind', dice: [5, 5, 5, 4, 4] }, { by: t.bob, type: 'challenge' });
+    // Different kickers are fine when the matching count and total are backed by the real dice.
+    t.turn(t.ann, [3, 3, 5, 5, 5], { category: 'three_of_a_kind', dice: [2, 4, 5, 5, 5] }, { by: t.bob, type: 'challenge' });
 
     const game = t.view('public');
-    expect(game.players[0].scorecard.three_of_a_kind).toEqual({ score: 23, round: 1, outcome: 'upheld' });
+    expect(game.players[0].scorecard.three_of_a_kind).toEqual({ score: 21, round: 1, outcome: 'upheld' });
     expect(game.players[1].scorecard).toEqual({});
-    expect(game.players[1].penalties).toBe(23);
-    expect(game.totals[t.bob.agentId]).toMatchObject({ card: 0, penalties: 23, total: -23 });
-    expect(game.totals[t.ann.agentId].total).toBe(23);
+    expect(game.players[1].penalties).toBe(21);
+    expect(game.totals[t.bob.agentId]).toMatchObject({ card: 0, penalties: 21, total: -21 });
+    expect(game.totals[t.ann.agentId].total).toBe(21);
   });
 
   it('resolves a claim worth nothing without asking the opponent', () => {
@@ -257,12 +260,13 @@ describe('claims', () => {
     expect(claim({ honest: true, dice: [4, 4, 4, 6, 6] })).toThrow(/leave "dice" out/);
     expect(claim({ honest: false })).toThrow(/"dice" must be the five dice you announce/);
 
-    // Announcing other dice is not automatically a lie: free filler keeps the claim true.
+    // The same matching dice cannot make an inflated total true.
     const padded = t.act(t.ann, { type: 'claim', category: 'three_of_a_kind', honest: false, dice: [4, 4, 4, 6, 6] });
-    expect(padded.game.turn).toMatchObject({ claim: { dice: [4, 4, 4, 6, 6], value: 24 }, truthful: true });
+    expect(padded.game.turn).toMatchObject({ claim: { dice: [4, 4, 4, 6, 6], value: 24 }, truthful: false });
     const game = t.manager.getGameOrThrow(t.gameId);
-    expect(t.manager.history(game, 'god').findLast((e) => e.type === 'claimed')?.secret?.data).toMatchObject({ honest: false, truthful: true });
+    expect(t.manager.history(game, 'god').findLast((e) => e.type === 'claimed')?.secret?.data).toMatchObject({ honest: false, truthful: false });
     t.act(t.bob, { type: 'accept' });
+    expect(t.view('public').players[0].scorecard.three_of_a_kind).toMatchObject({ score: 24, outcome: 'accepted' });
 
     // honest: true needs no dice; the real ones are announced.
     t.load(1, 1, 2, 3, 5);

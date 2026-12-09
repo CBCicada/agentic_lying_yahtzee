@@ -121,10 +121,7 @@ export function legalCategories(card: Scorecard, dice: readonly number[]): Categ
   return lower.length > 0 ? lower : open;
 }
 
-/**
- * The combo a claim asserts: the part of the announced dice that earns the box.
- * Filler dice (kickers, non-matching dice in an upper box) are never part of it.
- */
+/** The dice requirements behind the points of an announced claim. */
 export function claimCombo(
   category: Category,
   dice: readonly number[],
@@ -146,7 +143,9 @@ export function claimCombo(
     case 'four_of_a_kind': {
       const need = category === 'three_of_a_kind' ? 3 : 4;
       const kindFace = counts.findIndex((n) => n >= need);
-      return kindFace > 0 ? { kind: 'face_count', face: kindFace, count: need } : { kind: 'none' };
+      return kindFace > 0
+        ? { kind: 'kind_total', face: kindFace, count: counts[kindFace], sum: sumDice(dice) }
+        : { kind: 'none' };
     }
     case 'full_house':
       return isFullHouse(counts) ? { kind: 'full_house' } : { kind: 'none' };
@@ -169,6 +168,8 @@ export function comboSatisfied(combo: ClaimCombo, actual: readonly number[]): bo
       return true;
     case 'face_count':
       return counts[combo.face] >= combo.count;
+    case 'kind_total':
+      return counts[combo.face] >= combo.count && sumDice(actual) >= combo.sum;
     case 'full_house':
       return isFullHouse(counts);
     case 'small_straight':
@@ -189,7 +190,10 @@ export function describeCombo(combo: ClaimCombo): string {
     case 'none':
       return 'nothing (scratch)';
     case 'face_count':
-      return `at least ${NUMBER_WORDS[combo.count]} ${combo.face}${combo.count === 1 ? '' : 's'}`;
+    case 'kind_total': {
+      const matches = `at least ${NUMBER_WORDS[combo.count]} ${combo.face}${combo.count === 1 ? '' : 's'}`;
+      return combo.kind === 'kind_total' ? `${matches} and a total of at least ${combo.sum}` : matches;
+    }
     case 'full_house':
       return 'a full house';
     case 'small_straight':
@@ -214,14 +218,15 @@ export interface ClaimEvaluation {
 /** Score and stake of announcing `dice` in `category` on this scorecard. Does not check legality. */
 export function evaluateClaim(card: Scorecard, category: Category, dice: readonly number[]): ClaimEvaluation {
   const joker = isJokerClaim(card, dice);
-  const score = scoreCategory(dice, category, joker);
   const yahtzeeBonus = joker && (card.yahtzee?.score ?? 0) > 0 ? YAHTZEE_BONUS : 0;
+  const combo = claimCombo(category, dice, joker, yahtzeeBonus);
+  const score = combo.kind === 'kind_total' || combo.kind === 'sum_at_least' ? combo.sum : scoreCategory(dice, category, joker);
   return {
     score,
     yahtzeeBonus,
     value: score + yahtzeeBonus,
     joker,
-    combo: claimCombo(category, dice, joker, yahtzeeBonus),
+    combo,
   };
 }
 

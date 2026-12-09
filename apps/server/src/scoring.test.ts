@@ -48,12 +48,26 @@ describe('box scores', () => {
 });
 
 describe('what counts as a lie', () => {
-  it('ignores filler dice: 5 5 5 4 4 announced over a real 5 5 5 3 3 is true', () => {
-    expect(truthful('three_of_a_kind', [5, 5, 5, 4, 4], [3, 3, 5, 5, 5])).toBe(true);
+  it.each<[Category, number[], number[]]>([
+    ['three_of_a_kind', [4, 4, 5, 5, 5], [3, 3, 5, 5, 5]],
+    ['four_of_a_kind', [2, 2, 2, 2, 6], [1, 2, 2, 2, 2]],
+  ])('%s treats an inflated total as a lie even with the matching dice', (category, claimed, actual) => {
+    expect(truthful(category, claimed, actual)).toBe(false);
   });
 
-  it('requires the announced face: three 5s over a real three 1s is a lie', () => {
-    expect(truthful('three_of_a_kind', [5, 5, 5, 2, 3], [1, 1, 1, 2, 3])).toBe(false);
+  it.each<[Category, number[], number[]]>([
+    ['three_of_a_kind', [1, 1, 1, 1, 6], [1, 1, 1, 5, 6]],
+    ['four_of_a_kind', [2, 2, 2, 2, 2], [2, 2, 2, 2, 6]],
+    ['three_of_a_kind', [2, 4, 5, 5, 5], [3, 3, 6, 6, 6]],
+  ])('%s treats a false matching count or face as a lie even with enough total points', (category, claimed, actual) => {
+    expect(truthful(category, claimed, actual)).toBe(false);
+  });
+
+  it('allows different kickers with an equal or lower total', () => {
+    const actual = [3, 3, 5, 5, 5];
+    expect(truthful('three_of_a_kind', [2, 4, 5, 5, 5], actual)).toBe(true);
+    expect(truthful('three_of_a_kind', [2, 3, 5, 5, 5], actual)).toBe(true);
+    expect(truthful('four_of_a_kind', [2, 2, 2, 2, 4], [2, 2, 2, 2, 6])).toBe(true);
   });
 
   it('upper boxes need at least the announced count of that face', () => {

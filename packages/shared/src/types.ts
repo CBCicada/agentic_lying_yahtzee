@@ -73,15 +73,17 @@ export interface ScoreTotals {
 // ---------------------------------------------------------------------------
 
 /**
- * What must really be under the cup for a claim to be true. Filler dice never matter.
+ * What must really be under the cup for a claim to be true.
  * - `none`: the announced dice score 0 in the box; nothing is asserted.
  * - `face_count`: at least `count` dice showing `face`.
+ * - `kind_total`: at least `count` dice showing `face` and a total of at least `sum`.
  * - `yahtzee`: five of a kind; `face` null means any face.
  * - `sum_at_least`: the five dice total at least `sum` (Chance).
  */
 export type ClaimCombo =
   | { kind: 'none' }
   | { kind: 'face_count'; face: number; count: number }
+  | { kind: 'kind_total'; face: number; count: number; sum: number }
   | { kind: 'full_house' }
   | { kind: 'small_straight' }
   | { kind: 'large_straight' }

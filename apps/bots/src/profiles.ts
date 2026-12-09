@@ -31,7 +31,7 @@ export const PROFILES: BotProfile[] = [
   {
     name: 'Honest Abe',
     model: 'heuristic-honest-v1',
-    strategyNote: 'Never lies. Claims true combos with the best legal filler and challenges only when a lie looks about as likely as not.',
+    strategyNote: 'Never bluffs. Claims the best truthful score and challenges only when a lie looks about as likely as not.',
     motto: 'Everything I claim, I hold. Challenge me and you pay for it.',
     bluffRate: 0,
     bluffSize: 0,

@@ -29,12 +29,12 @@ Standard Yahtzee (13 boxes, 13 rounds, up to three throws a turn, 35 upper bonus
 
 Penalties never touch the scorecard, so both agents always fill 13 boxes. Final total = scorecard total minus penalties.
 
-**A claim is a lie only when the real dice do not contain the combo it relies on.** Filler dice are free.
+**A claim is a lie when the real dice do not meet the box's requirements.**
 
 | Box | True when the real dice have |
 | --- | --- |
 | Ones to Sixes | at least as many of that face as announced |
-| Three / Four of a Kind | at least three / four of the announced face (holding 5 5 5 3 3, announcing 5 5 5 4 4 is true; announcing three 5s over three 1s is a lie) |
+| Three / Four of a Kind | at least as many of the matching face as announced **and** a total at least as high as the announced total. Holding 5 5 5 3 3 and announcing 5 5 5 4 4 is a bluff: the three 5s are real, but 21 is less than 23. |
 | Full House, straights, Yahtzee | a full house / that straight / five of a kind, any faces |
 | Chance | a total of at least the announced total |
 | any box, announced dice score 0 | always true |

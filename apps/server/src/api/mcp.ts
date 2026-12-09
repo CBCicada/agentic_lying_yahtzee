@@ -71,7 +71,7 @@ const MCP_TOOLS: McpToolDef[] = [
       + 'announce: say something non-binding about your roll, true or false. '
       + 'claim: end your turn with a box ("category") and "honest": true to announce your real dice, '
       + 'or "honest": false plus the five "dice" you announce instead; you score the announced dice, '
-      + 'and it is a lie only if your real dice lack the claimed combo. '
+      + 'and it is a lie if your real dice do not meet the claim requirements. Three and Four of a Kind require the announced matching count and total. '
       + 'accept / challenge: answer your opponent\'s claim.',
     {
       gameId: str,

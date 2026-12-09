@@ -176,6 +176,14 @@ function chaseFor(combo: ClaimCombo, category: Category, card: Scorecard): Chase
         satisfied: (dice) => Math.max(...countFaces(dice)) >= count,
       };
     }
+    case 'kind_total': {
+      const { count, sum } = combo;
+      return {
+        key: `kind:${count}:sum:${sum}`,
+        aim: { kind: 'modal' },
+        satisfied: (dice) => sumDice(dice) >= sum && countFaces(dice).some((n) => n >= count),
+      };
+    }
     case 'yahtzee':
       return { key: 'kind:5', aim: { kind: 'modal' }, satisfied: (dice) => yahtzeeFace(dice) !== null };
     case 'full_house':
@@ -297,16 +305,11 @@ interface RollChoice {
 /** Roll decisions already made this game, keyed by round and roll number, so an announcement and the roll after it agree. */
 export type Memory = Map<string, RollChoice>;
 
-/** Fast box-priced value of the best truthful claim for a hand, with free filler in the of-a-kind boxes. */
+/** Fast box-priced value of the best claim with the dice as rolled. */
 const handWorth = (card: Scorecard, fade: number) => (dice: readonly number[]): number => {
-  const kindFace = modalFace(countFaces(dice));
   let best = -Infinity;
   for (const option of honestOptions(card, dice)) {
-    const need = option.category === 'three_of_a_kind' ? 3 : option.category === 'four_of_a_kind' ? 4 : 0;
-    const value = need > 0 && option.score > 0
-      ? option.value - option.score + need * kindFace + (DICE_COUNT - need) * 6
-      : option.value;
-    best = Math.max(best, worth(option.category, value, fade));
+    best = Math.max(best, worth(option.category, option.value, fade));
   }
   return best;
 };
@@ -541,15 +544,15 @@ function claim(game: GameView, you: YouView, dice: readonly number[], turn: Turn
     };
   }
 
-  const asRolled = honestOptions(me.scorecard, dice).find((option) => option.category === honest.category)?.value;
+  const announcement = announcing(dice, honest.dice);
   const runnerUp = truths.at(1);
-  const choice = sameDice(honest.dice, dice)
+  const choice = announcement.honest
     ? `Announced as they are they score ${honest.value} in ${label(honest.category)}${runnerUp ? `, which I rate above ${standText(runnerUp)} once each box is priced at what it usually earns` : ', my last open box'}.`
-    : `I really hold ${describeCombo(honest.combo)} and the other dice are free filler, so I announce ${fmt(honest.dice)} in ${label(honest.category)} for ${honest.value}${asRolled === undefined ? '' : ` rather than the ${asRolled} my dice score as they are`}.`;
+    : `I announce ${fmt(honest.dice)} in ${label(honest.category)} for ${honest.value}; my real hand satisfies the claim for ${describeCombo(honest.combo)}.`;
   return {
     type: 'claim',
     category: honest.category,
-    ...announcing(dice, honest.dice),
+    ...announcement,
     message: `I have ${describeCombo(honest.combo)}.`,
     thought: `${opening} ${choice} ${restraint} Since it is true, a challenge would cost them ${honest.value}.`,
   };
