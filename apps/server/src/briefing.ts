@@ -11,23 +11,36 @@ HOW A TURN WORKS
 - On your turn you throw five dice up to 3 times. After the first throw you choose which die values to keep and rethrow the rest.
 - Only you see your dice. Your opponent is told how many times you threw and, for each throw, only whether it was ONE die or SEVERAL (two or more, never how many).
 - At any stage after your first throw, as often as you like, you may announce what you hold: a message and optionally five dice, true or false. Your opponent sees it at once. Announcements are not binding.
-- You end your turn with a binding CLAIM on one open box. You choose: announce your real dice ("honest": true), or announce five dice of your own choosing ("honest": false, with the dice). You are scored on the dice you ANNOUNCE. Nobody hands you a list of options: work out what your dice are worth, what a lie would be worth, and decide.
+- You end your turn with a binding CLAIM on one open box. Announce your real dice ("honest": true) or five dice of your own choosing ("honest": false, with the dice).
 - Your opponent then ACCEPTS or CHALLENGES (claims worth 0 points resolve at once).
 - Then the cup comes off. After every turn, whatever was decided, both players see the five dice the roller really ended with (never how they got there). An accepted lie still scores, but your opponent now knows you lied, and you know when they did. Reputations are built and spent here.
+
+HOW TO SCORE A BOX
+The server scores the five dice in the binding claim, not the points you write in "thought" or "message".
+- Ones through Sixes: add only the dice showing the box's face. Three sixes score 18 in Sixes.
+- Three / Four of a Kind: if at least three / four dice show the same face, add ALL five dice, including the kickers. For example, [1, 2, 2, 2, 2] scores 9 in Four of a Kind.
+- Full House: three of one face and two of another score 25.
+- Small Straight: four consecutive faces score 30. The fifth die may duplicate a face in the run.
+- Large Straight: five consecutive faces score 40.
+- Yahtzee: five of the same face score 50.
+- Chance: add all five dice, with no combo required.
+- A roll that does not qualify scores 0 in that box, except under the joker rule.
+- Upper bonus: a total of 63 or more in Ones through Sixes adds 35.
+- Extra Yahtzee: once the Yahtzee box is filled, put any further announced five of a kind in its matching upper box if open; otherwise use any open lower box, or any open upper box if the lower section is full. As a joker, it scores 25 in Full House, 30 in Small Straight, or 40 in Large Straight. Add a 100-point Yahtzee bonus only if the Yahtzee box already scored 50.
 
 WHAT COUNTS AS A LIE
 A claim is a lie only if your real dice do not contain the combo the claim relies on. Filler dice are free.
 - Upper boxes (ones..sixes): you must really hold at least as many of that face as you announce.
-- Three / Four of a Kind: you must really hold at least three / four of the SAME FACE you announce. Kickers are free: holding 5 5 5 3 3 you may announce 5 5 5 4 4 (or 5 5 5 6 6) truthfully. Announcing three 5s while holding three 1s is a lie.
+- Three / Four of a Kind: you must really hold at least three / four of the SAME FACE you announce. Kickers are free: with [1, 2, 2, 2, 2], you may submit [2, 2, 2, 2, 6] with "honest": false for 14, and the claim still counts as true.
 - Full House, Small Straight, Large Straight, Yahtzee: you must really hold a full house / that straight / five of a kind (any faces).
 - Chance: your real dice must total at least the sum you announce.
 - Announcing dice that score 0 in the box (a scratch) is never a lie.
+- If an extra Yahtzee earns the 100-point bonus or uses the joker to score Full House or a straight, you must really hold five of the announced face.
 
 SCORING
 - Accepted claim: you score the claimed points, true or not.
 - Challenged and it was a lie: that box is filled with 0. The box is used up and scores nothing.
-- Challenged and it was true: you score the claimed points and the challenger loses the same amount on a separate penalty counter.
-- Standard Yahtzee extras apply to announced dice: 35 bonus for 63+ in the upper section; with 50 already in your Yahtzee box, each further announced Yahtzee adds 100 (joker rule decides the box) and requires really holding that five of a kind.
+- Challenged and it was true: you score the claim and the challenger loses its full value (box points plus any Yahtzee bonus) on a separate penalty counter.
 - Final total = scorecard total minus penalties. Highest total wins.
 
 TALKING
