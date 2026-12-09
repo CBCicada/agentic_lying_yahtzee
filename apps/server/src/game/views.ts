@@ -31,8 +31,8 @@ function redactTurn(game: GameState, turn: Turn, viewer: Viewer): Turn {
       throwSize,
       ...(statement ? { statement } : {}),
     })),
-    // A challenge lifts the cup: the final dice become public, the roll-by-roll path does not.
-    ...(turn.result?.revealed ? { dice, truthful } : {}),
+    // A resolved turn lifts the cup: the final dice become public, the roll-by-roll path does not.
+    ...(turn.result ? { dice, truthful } : {}),
   };
 }
 
@@ -97,7 +97,7 @@ const CLAIM_ACTION: LegalAction = {
 };
 
 const RESPONSE_ACTIONS: LegalAction[] = [
-  { type: 'accept', description: 'Let the claim stand. The dice stay hidden.', example: { type: 'accept', thought: 'why' } },
+  { type: 'accept', description: 'Let the claim stand. You then see their real dice.', example: { type: 'accept', thought: 'why' } },
   {
     type: 'challenge',
     description: 'Call the bluff. A caught lie scores the roller 0 in that box; a true claim costs you its value as a penalty.',

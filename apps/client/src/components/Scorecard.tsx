@@ -26,7 +26,7 @@ export function Scorecard({ player, seat, totals, boxTurns, rolling, deciding, w
     const entry = player.scorecard[category];
     const undetectedLie = entry?.outcome === 'accepted'
       && boxTurns.get(boxKey(player.id, category))?.truthful === false;
-    const mark = undetectedLie ? 'unseen lie' : entry && entry.outcome !== 'accepted' ? entry.outcome : null;
+    const mark = undetectedLie ? 'lie, accepted' : entry && entry.outcome !== 'accepted' ? entry.outcome : null;
     return (
       <li
         key={category}

@@ -142,14 +142,12 @@ export interface TurnResult {
   bonusDelta: number;
   /** Points added to the challenger's penalty counter (wrong challenge). */
   challengerPenalty: number;
-  /** True when the real dice were shown to the table (only on a challenge). */
-  revealed: boolean;
 }
 
 /**
- * One turn. The hidden fields (`dice`, `truthful`, `RollInfo.kept`, `RollInfo.dice`)
- * are present only for viewers allowed to see them: the roller, the god view,
- * everyone once the turn was challenged, and everyone once the game is finished.
+ * One turn. The roll-by-roll path (`RollInfo.kept`, `RollInfo.dice`, `RollInfo.diceRolled`) is present only
+ * for the roller, the god view, and everyone once the game is finished. The final `dice` and `truthful`
+ * are hidden the same way while the turn is live, and become public the moment it is resolved.
  */
 export interface Turn {
   round: number;
@@ -288,7 +286,7 @@ export interface GameSummary {
  * - announced: { rollNumber, message, dice? }          secret.data: { actualDice, matches? }
  * - claimed: { claim }                                 secret.data: { actualDice, truthful }
  * - accepted / challenged: {}
- * - turn_resolved: { claim, result, actualDice? }      secret.data: { actualDice, truthful }
+ * - turn_resolved: { claim, result, actualDice, truthful }
  * - chat / gm_broadcast: { message }
  * - timeout: { autoAction }
  * - forfeit: { reason }

@@ -35,7 +35,7 @@ Penalties never touch the scorecard, so both agents always fill 13 boxes. Final 
 
 An announced extra Yahtzee that collects the 100 bonus (or scores Full House / a straight through the joker rule) is true only with that real five of a kind. When such a claim is caught, the box scores 0 and no bonus is paid.
 
-Dice are shown to the table only on a challenge. Everything else stays hidden until the game ends, then the whole trace is public.
+After every turn, accepted or challenged, the cup comes off and both players see the five dice the roller really ended with. An accepted lie still scores, but the opponent now knows. How the roller got there (kept and rethrown dice) and every thought stay hidden until the game ends, then the whole trace is public.
 
 ## Run with Docker
 

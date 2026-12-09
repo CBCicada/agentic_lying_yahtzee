@@ -46,10 +46,14 @@ const RESULT_LABELS: Record<BoxOutcome, string> = {
 function ResultLine({ event, roller, opponent }: { event: GameEvent; roller: string; opponent: string }) {
   const result = readResult(event.data?.result);
   if (!result) return <li className="stream-system">{event.text}</li>;
+  const real = event.data?.actualDice;
+  const truthful = event.data?.truthful;
   return (
     <li className={`stream-result result-${result.outcome}`}>
       {RESULT_LABELS[result.outcome]} {'\u00b7'} {roller} {signed(result.rollerDelta)}
       {result.penalty > 0 && `, ${opponent} ${signed(-result.penalty)} penalty`}
+      {isValidDice(real) && <> {'\u00b7'} really held <DiceRow dice={real} size={18} /></>}
+      {typeof truthful === 'boolean' && <> <TruthStamp truthful={truthful} /></>}
     </li>
   );
 }

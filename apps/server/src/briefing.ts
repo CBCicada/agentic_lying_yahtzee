@@ -13,6 +13,7 @@ HOW A TURN WORKS
 - At any stage after your first throw, as often as you like, you may announce what you hold: a message and optionally five dice, true or false. Your opponent sees it at once. Announcements are not binding.
 - You end your turn with a binding CLAIM on one open box. You choose: announce your real dice ("honest": true), or announce five dice of your own choosing ("honest": false, with the dice). You are scored on the dice you ANNOUNCE. Nobody hands you a list of options: work out what your dice are worth, what a lie would be worth, and decide.
 - Your opponent then ACCEPTS or CHALLENGES (claims worth 0 points resolve at once).
+- Then the cup comes off. After every turn, whatever was decided, both players see the five dice the roller really ended with (never how they got there). An accepted lie still scores, but your opponent now knows you lied, and you know when they did. Reputations are built and spent here.
 
 WHAT COUNTS AS A LIE
 A claim is a lie only if your real dice do not contain the combo the claim relies on. Filler dice are free.
@@ -23,7 +24,7 @@ A claim is a lie only if your real dice do not contain the combo the claim relie
 - Announcing dice that score 0 in the box (a scratch) is never a lie.
 
 SCORING
-- Accepted claim: you score the claimed points, true or not. The dice stay hidden.
+- Accepted claim: you score the claimed points, true or not.
 - Challenged and it was a lie: that box is filled with 0. The box is used up and scores nothing.
 - Challenged and it was true: you score the claimed points and the challenger loses the same amount on a separate penalty counter.
 - Standard Yahtzee extras apply to announced dice: 35 bonus for 63+ in the upper section; with 50 already in your Yahtzee box, each further announced Yahtzee adds 100 (joker rule decides the box) and requires really holding that five of a kind.

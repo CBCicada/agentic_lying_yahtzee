@@ -506,12 +506,13 @@ export class GameEngine {
     roller.scorecard[claim.category] = { score: boxScore, round: turn.round, outcome };
     roller.yahtzeeBonus += bonusDelta;
     opponent.penalties += challengerPenalty;
-    turn.result = { outcome, boxScore, bonusDelta, challengerPenalty, revealed: challenged };
+    turn.result = { outcome, boxScore, bonusDelta, challengerPenalty };
 
     const label = CATEGORY_LABELS[claim.category];
     const net = boxScore + bonusDelta;
     const text = outcome === 'accepted'
-      ? `${roller.name} scores ${net} in ${label}.${claim.value === 0 ? '' : ' The dice stay under the cup.'}`
+      ? `${roller.name} scores ${net} in ${label}. The cup comes off: ${fmt(actual)}.`
+        + (claim.value === 0 ? '' : turn.truthful ? ' The claim was true.' : ' The claim was a lie, and it stands.')
       : outcome === 'caught'
         ? `Caught lying! The cup hides ${fmt(actual)}, not ${claim.comboText}. ${roller.name} scores 0 in ${label}.`
         : `The claim was true (${fmt(actual)}). ${roller.name} scores ${net} in ${label}; ${opponent.name} loses ${challengerPenalty} for the wrong challenge.`;
@@ -519,11 +520,8 @@ export class GameEngine {
       type: 'turn_resolved',
       playerId: roller.id,
       text,
-      data: { claim, result: turn.result, ...(challenged ? { actualDice: actual } : {}) },
-      secret: {
-        text: `Real dice ${fmt(actual)}: the claim was ${turn.truthful ? 'true' : 'a lie'}.`,
-        data: { actualDice: actual, truthful: turn.truthful },
-      },
+      // The cup comes off after every turn: both players see the final dice, never the path to them.
+      data: { claim, result: turn.result, actualDice: actual, truthful: turn.truthful },
     });
     state.history.push(turn);
 

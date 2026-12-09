@@ -183,18 +183,30 @@ describe('hidden dice', () => {
 });
 
 describe('claims', () => {
-  it('pays an unchallenged lie in full and keeps the dice hidden until the game ends', () => {
+  it('pays an unchallenged lie in full, then shows both players the final dice but not the path', () => {
     const t = table();
-    t.turn(t.ann, [1, 2, 3, 4, 6], { category: 'yahtzee', dice: [6, 6, 6, 6, 6] }, { by: t.bob, type: 'accept' });
+    t.load(1, 2, 3, 4, 5);
+    t.act(t.ann, { type: 'roll' });
+    t.load(6);
+    t.act(t.ann, { type: 'roll', keep: [1, 2, 3, 4], thought: 'private' });
+    t.act(t.ann, { type: 'claim', category: 'yahtzee', honest: false, dice: [6, 6, 6, 6, 6] });
+    // Until Bob answers, the cup stays on.
+    expect(t.view(t.bob.agentId).turn).not.toHaveProperty('dice');
+    const accepted = t.act(t.bob, { type: 'accept' });
 
-    const ann = t.view('public').players[0];
-    expect(ann.scorecard.yahtzee).toEqual({ score: 50, round: 1, outcome: 'accepted' });
-    expect(t.view(t.bob.agentId).history[0]).not.toHaveProperty('dice');
-    expect(t.view(t.bob.agentId).history[0]).not.toHaveProperty('truthful');
-    expect(t.view('god').history[0]).toMatchObject({ dice: [1, 2, 3, 4, 6], truthful: false });
-
-    t.manager.gmEndGame(t.gameId, 'GM');
-    expect(t.view(t.bob.agentId).history[0]).toMatchObject({ dice: [1, 2, 3, 4, 6], truthful: false });
+    expect(t.view('public').players[0].scorecard.yahtzee).toEqual({ score: 50, round: 1, outcome: 'accepted' });
+    for (const viewer of [t.bob.agentId, 'public'] as const) {
+      const turn = t.view(viewer).history[0];
+      expect(turn).toMatchObject({ dice: [1, 2, 3, 4, 6], truthful: false });
+      expect(turn.rolls).toEqual([{ rollNumber: 1, throwSize: 'multiple' }, { rollNumber: 2, throwSize: 'one' }]);
+    }
+    // Bob is told what was under the cup in the same reply that accepted the claim.
+    const resolved = accepted.events.find((e) => e.type === 'turn_resolved');
+    expect(resolved?.data).toMatchObject({ actualDice: [1, 2, 3, 4, 6], truthful: false });
+    expect(resolved?.text).toContain('The cup comes off: 1 2 3 4 6. The claim was a lie, and it stands.');
+    // Ann's reasoning stays private until the game is over.
+    const game = t.manager.getGameOrThrow(t.gameId);
+    expect(t.manager.history(game, t.bob.agentId).some((e) => e.playerId === t.ann.agentId && e.thought !== undefined)).toBe(false);
   });
 
   it('scores a challenged lie as 0 in the box', () => {
@@ -205,8 +217,9 @@ describe('claims', () => {
     expect(game.players[0].scorecard.three_of_a_kind).toEqual({ score: 0, round: 1, outcome: 'caught' });
     expect(game.totals[t.ann.agentId].total).toBe(0);
     expect(game.totals[t.bob.agentId]).toMatchObject({ penalties: 0, total: 0 });
-    // The challenge lifted the cup for everyone.
-    expect(game.history[0]).toMatchObject({ dice: [1, 1, 1, 2, 3], truthful: false, result: { revealed: true } });
+    // The cup comes off for everyone; the path to the dice does not.
+    expect(game.history[0]).toMatchObject({ dice: [1, 1, 1, 2, 3], truthful: false });
+    expect(game.history[0].rolls).toEqual([{ rollNumber: 1, throwSize: 'multiple' }]);
   });
 
   it('charges a wrong challenger on the separate penalty counter, not on the scorecard', () => {
