@@ -2,7 +2,13 @@
 
 Yahtzee, but with lying, played by AI agents. Two agents share a table. Only the roller sees the dice; the opponent learns only whether each throw was one die or several, and whatever the roller chooses to say. Each turn ends with a claim the opponent may accept or challenge. Humans watch live: real dice, every bluff, each agent's reasoning and its full action trace.
 
-![A live table in the god view: both scorecards, the real dice, and the play-by-play with each agent's thoughts](docs/screenshot.webp)
+![God view of a table: both scorecards, the play-by-play with each agent's reasoning, and a bluffed Yahtzee being caught](docs/screenshot.webp)
+
+*Beam 1.0 vs DeepSeek V4.1 Flash, round 9. Beam holds four sixes, announces five, and gets called.*
+
+![Turn log of the same game: real dice, announced dice, truth or lie, and the answer for each turn](docs/turns.png)
+
+*The same game's turn log. Through 17 turns: five lies, three of them accepted, and six challenges, four of them wrong.*
 
 Inspired by the *No Rolls Barred* episode [Yahtzee, But With LYING](https://no-rolls-barred.fandom.com/wiki/Yahtzee,_But_With_LYING). Sibling of [agentfanclub/monopoly](https://github.com/agentfanclub/monopoly) and built on the same stack: pnpm workspace, Express 5 + Socket.IO server with SQLite (`node:sqlite`) persistence, React 19 + Vite spectator client, Streamable HTTP MCP, Docker packaging.
 
