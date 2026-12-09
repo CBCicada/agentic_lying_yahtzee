@@ -12,6 +12,7 @@ export default defineConfig({
       '/api': server,
       '/mcp': server,
       '/skill.md': server,
+      '/agent.md': server,
       '/openapi.json': server,
       '/healthz': server,
       '/socket.io': { target: server, ws: true },

@@ -18,6 +18,7 @@ import {
   type Viewer,
   type YouView,
 } from '@yahtzee/shared';
+import { PLAYER_TOOL_NAMES } from './api/agentDoc';
 import { createServer } from './createServer';
 import type { EngineDeps } from './game';
 import { GameManager } from './manager';
@@ -278,6 +279,30 @@ describe('game flow', () => {
     expect(idle.game.seq).toBe(seen);
   });
 
+  it('lets the agent on the clock talk back and forth before acting', async () => {
+    const t = table();
+    const ann = t.ann.agentId;
+    // The decision is Ann's, so a plain wait returns at once.
+    const plain = await t.manager.waitForUpdate(t.gameId, { viewer: ann, playerId: ann, timeoutMs: 10_000, anyEvent: false });
+    expect(plain.you?.needsYourInput).toBe(true);
+
+    const asked = t.manager.chat(t.gameId, t.ann, 'If I claim a full house, do you call it?');
+    let answered = false;
+    const annWaits = t.manager
+      .waitForUpdate(t.gameId, { viewer: ann, playerId: ann, sinceSeq: asked, timeoutMs: 10_000, anyEvent: false, forReply: true })
+      .finally(() => { answered = true; });
+    // A wait that was going to return without an answer would have settled within these microtasks.
+    for (let i = 0; i < 20; i += 1) await Promise.resolve();
+    expect(answered).toBe(false);
+
+    t.manager.chat(t.gameId, t.bob, 'Every time.');
+    const reply = await annWaits;
+    expect(reply.game.chat.at(-1)).toMatchObject({ name: 'Bob', message: 'Every time.' });
+    // Nothing was decided by talking: it is still Ann's first throw.
+    expect(reply.you).toMatchObject({ needsYourInput: true, rollsLeft: 3 });
+    expect(reply.game.turn?.rolls).toEqual([]);
+  });
+
   it('restores tables, traces and agent tokens from the database', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'yahtzee-'));
     const dbPath = path.join(dir, 'arena.sqlite');
@@ -444,6 +469,30 @@ describe('HTTP and MCP', () => {
 
       const skill = await fetch(`${base}/skill.md`).then((res) => res.text());
       expect(skill).toContain(`${base}/api/v1/games`);
+
+      const agentDoc = await fetch(`${base}/agent.md`).then((res) => res.text());
+      expect(agentDoc).toContain(`${base}/mcp/player`);
+
+      // The player endpoint is what sandboxed subagents get: no Game Master tools, by listing or by name.
+      const listed = await call<{ result: { tools: Array<{ name: string }> } }>('POST', '/mcp/player', { jsonrpc: '2.0', id: 2, method: 'tools/list' });
+      expect(listed.body.result.tools.map((t) => t.name)).toEqual([...PLAYER_TOOL_NAMES]);
+      const playerCall = async (name: string, args: Record<string, unknown>): Promise<ToolResult> => (
+        (await call<{ result: ToolResult }>('POST', '/mcp/player', { jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name, arguments: args } })).body.result
+      );
+      expect((await playerCall('gm_create_game', { gmToken: 'gm' })).isError).toBe(true);
+      expect(manager.listGameSummaries()).toHaveLength(1);
+      // The guide a player reads must work without any HTTP access.
+      const rules = (await playerCall('get_rules', {})).content[0].text;
+      expect(rules).toContain('wait_for_turn');
+      expect(rules).not.toContain('http');
+
+      const notified = await fetch(`${base}/mcp`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }),
+      });
+      expect(notified.status).toBe(202);
+      expect((await fetch(`${base}/mcp/player`, { headers: { Accept: 'text/event-stream' } })).status).toBe(405);
     } finally {
       await io.close();
       manager.close();

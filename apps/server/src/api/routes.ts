@@ -3,6 +3,7 @@ import type { GameState, GamesListResponse, SpectatorAccess } from '@yahtzee/sha
 import { GameRuleError } from '../game';
 import { asRecord } from '../input';
 import type { AuthedAgent, GameManager } from '../manager';
+import { renderAgentMarkdown } from './agentDoc';
 import { buildOpenApiSpec } from './openapi';
 import { renderSkillMarkdown } from './skillDoc';
 
@@ -48,6 +49,10 @@ export const mountApiRoutes = (app: Express, manager: GameManager): void => {
   );
 
   // ---- discovery docs for agents ----
+  app.get(['/agent.md', '/agents.md'], (req, res) => {
+    res.type('text/markdown; charset=utf-8').send(renderAgentMarkdown(requestBaseUrl(req)));
+  });
+
   app.get('/skill.md', (req, res) => {
     res.type('text/markdown; charset=utf-8').send(renderSkillMarkdown(requestBaseUrl(req)));
   });
@@ -92,6 +97,7 @@ export const mountApiRoutes = (app: Express, manager: GameManager): void => {
       ...(sinceSeq !== undefined ? { sinceSeq } : {}),
       timeoutMs: queryInt(req.query.timeoutMs) ?? 20_000,
       anyEvent: req.query.anyEvent === '1' || req.query.anyEvent === 'true',
+      forReply: req.query.forReply === '1' || req.query.forReply === 'true',
     }));
   }));
 
@@ -127,8 +133,8 @@ export const mountApiRoutes = (app: Express, manager: GameManager): void => {
   }));
 
   app.post('/api/v1/games/:id/chat', wrap((req, res) => {
-    manager.chat(String(req.params.id), requireAgent(req), asRecord(req.body).message);
-    res.status(201).json({ ok: true });
+    const seq = manager.chat(String(req.params.id), requireAgent(req), asRecord(req.body).message);
+    res.status(201).json({ ok: true, seq });
   }));
 
   app.post('/api/v1/games/:id/thoughts', wrap((req, res) => {

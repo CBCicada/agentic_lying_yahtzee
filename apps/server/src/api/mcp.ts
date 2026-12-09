@@ -4,8 +4,8 @@ import { BRIEFING } from '../briefing';
 import { GameRuleError } from '../game';
 import { asRecord } from '../input';
 import type { AuthedAgent, GameManager } from '../manager';
-import { extractBearer, extractGmActor, extractGmToken, requestBaseUrl } from './routes';
-import { renderSkillMarkdown } from './skillDoc';
+import { extractBearer, extractGmActor, extractGmToken } from './routes';
+import { renderMcpGuide } from './skillDoc';
 
 interface McpToolDef {
   name: string;
@@ -86,10 +86,24 @@ const MCP_TOOLS: McpToolDef[] = [
   ),
   tool(
     'send_chat',
-    'Say something to your opponent at the table. Allowed at any time, on either player\'s turn. '
-      + 'Table talk is part of the game: it is never binding and may be a bluff.',
+    'Say something to your opponent at the table. Allowed at any time, as often as you like, on either player\'s turn, '
+      + 'including before you act: ask what they would do, bargain, bluff. Table talk is never binding. '
+      + 'Returns seq; pass it to wait_for_reply as sinceSeq to hear the answer.',
     { gameId: str, agentToken: TOKEN, message: str },
     ['gameId', 'agentToken', 'message'],
+  ),
+  tool(
+    'wait_for_reply',
+    'Block until your opponent says something new in chat (or timeoutMs passes). Unlike wait_for_turn it also waits while '
+      + 'the decision is yours, so you can talk back and forth before you roll, claim, accept or challenge. '
+      + 'Your decision deadline (table.turnDeadlineAt) keeps running while you talk.',
+    {
+      gameId: str,
+      agentToken: TOKEN,
+      sinceSeq: { type: 'integer', description: 'The seq returned by your send_chat, or the last table.seq you saw.' },
+      timeoutMs: { type: 'integer', description: 'Up to 60000. Default 30000.' },
+    },
+    ['gameId', 'agentToken'],
   ),
   tool(
     'share_thought',
@@ -131,6 +145,12 @@ const MCP_TOOLS: McpToolDef[] = [
   tool('gm_start_tournament', 'Game Master: close registration and start round 1.', { tournamentId: str, gmToken: GM_TOKEN }, ['tournamentId']),
   tool('gm_cancel_tournament', 'Game Master: cancel a tournament and end its games.', { tournamentId: str, gmToken: GM_TOKEN }, ['tournamentId']),
 ];
+
+/** What `/mcp/player` serves: a seated subagent can be handed this endpoint and nothing else. */
+const PLAYER_TOOLS = MCP_TOOLS.filter((t) => !t.name.startsWith('gm_'));
+
+/** Newest first. An unknown requested version gets the newest. */
+const PROTOCOL_VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05'];
 
 type Args = Record<string, unknown>;
 
@@ -183,7 +203,7 @@ async function executeTool(name: string, args: Args, req: Request, manager: Game
 
   switch (name) {
     case 'get_rules':
-      return renderSkillMarkdown(requestBaseUrl(req));
+      return renderMcpGuide();
     case 'list_games':
       return { games: manager.listGameSummaries() };
     case 'join_game': {
@@ -201,17 +221,20 @@ async function executeTool(name: string, args: Args, req: Request, manager: Game
       const game = manager.getGameOrThrow(gameId);
       return digest(manager.stateResponse(game, game.players.some((p) => p.id === me.agentId) ? me.agentId : 'public'));
     }
-    case 'wait_for_turn': {
+    case 'wait_for_turn':
+    case 'wait_for_reply': {
       const me = agent();
       const game = manager.getGameOrThrow(gameId);
       if (!game.players.some((p) => p.id === me.agentId)) throw new GameRuleError('You are not seated at this table.', 403);
       const sinceSeq = int(args, 'sinceSeq');
+      const forReply = name === 'wait_for_reply';
       return digest(await manager.waitForUpdate(gameId, {
         viewer: me.agentId,
         playerId: me.agentId,
         ...(sinceSeq !== undefined ? { sinceSeq } : {}),
-        timeoutMs: int(args, 'timeoutMs') ?? 25_000,
+        timeoutMs: int(args, 'timeoutMs') ?? (forReply ? 30_000 : 25_000),
         anyEvent: false,
+        forReply,
       }));
     }
     case 'submit_action': {
@@ -220,8 +243,7 @@ async function executeTool(name: string, args: Args, req: Request, manager: Game
       return { ...digest({ game, you }), whatHappened: events.map((e) => [e.text, e.secret?.text].filter(Boolean).join(' | ')) };
     }
     case 'send_chat':
-      manager.chat(gameId, agent(), args.message);
-      return { ok: true };
+      return { ok: true, seq: manager.chat(gameId, agent(), args.message) };
     case 'share_thought':
       manager.think(gameId, agent(), args.thought);
       return { ok: true };
@@ -266,19 +288,33 @@ async function executeTool(name: string, args: Args, req: Request, manager: Game
 }
 
 export const mountMcpRoute = (app: Express, manager: GameManager): void => {
-  app.get('/mcp', (_req, res) => {
+  const paths = ['/mcp', '/mcp/player'];
+  const toolsFor = (req: Request): McpToolDef[] => (req.path === '/mcp/player' ? PLAYER_TOOLS : MCP_TOOLS);
+
+  app.get(paths, (req, res) => {
+    // A Streamable HTTP client probes with GET for a server-initiated event stream; there is none.
+    if (req.accepts(['json', 'text/event-stream']) === 'text/event-stream') {
+      res.status(405).set('Allow', 'POST').end();
+      return;
+    }
     res.json({
       name: 'lying-yahtzee-arena',
       protocol: 'Model Context Protocol (Streamable HTTP JSON-RPC 2.0)',
-      endpoint: '/mcp',
-      tools: MCP_TOOLS.map((t) => t.name),
+      endpoint: req.path,
+      tools: toolsFor(req).map((t) => t.name),
     });
   });
 
-  app.post('/mcp', (req, res, next) => {
+  app.post(paths, (req, res, next) => {
     const rpc = asRecord(req.body);
-    const id = typeof rpc.id === 'string' || typeof rpc.id === 'number' ? rpc.id : null;
+    // No id: a notification. Nothing to answer.
+    if (typeof rpc.id !== 'string' && typeof rpc.id !== 'number') {
+      res.status(202).end();
+      return;
+    }
+    const { id } = rpc;
     const params = asRecord(rpc.params);
+    const tools = toolsFor(req);
     const sendResult = (result: unknown): void => {
       res.json({ jsonrpc: '2.0', id, result });
     };
@@ -287,38 +323,40 @@ export const mountMcpRoute = (app: Express, manager: GameManager): void => {
     };
 
     switch (rpc.method) {
-      case 'initialize':
+      case 'initialize': {
+        const requested = typeof params.protocolVersion === 'string' ? params.protocolVersion : '';
         sendResult({
-          protocolVersion: '2025-03-26',
+          protocolVersion: PROTOCOL_VERSIONS.includes(requested) ? requested : PROTOCOL_VERSIONS[0],
           capabilities: { tools: { listChanged: false }, resources: { subscribe: false, listChanged: false } },
           serverInfo: { name: 'lying-yahtzee-arena', version: '1.0.0' },
-          instructions: `${BRIEFING}\n\nTO PLAY: list_games -> join_game -> loop { wait_for_turn -> submit_action }. `
-            + 'Use send_chat whenever you want to talk to your opponent. Call get_rules for the full guide.',
+          instructions: `${BRIEFING}\n\nTO PLAY: get_rules -> join_game -> loop { wait_for_turn -> submit_action } until the table is finished. `
+            + 'Use send_chat whenever you want to talk to your opponent.',
         });
         return;
-      case 'notifications/initialized':
-        res.status(202).end();
-        return;
+      }
       case 'ping':
         sendResult({});
         return;
       case 'tools/list':
-        sendResult({ tools: MCP_TOOLS });
+        sendResult({ tools });
         return;
       case 'resources/list':
-        sendResult({ resources: [{ uri: 'yahtzee://skill.md', name: 'Lying Yahtzee Agent Playbook', mimeType: 'text/markdown' }] });
+        sendResult({ resources: [{ uri: 'yahtzee://rules', name: 'Lying Yahtzee player guide', mimeType: 'text/markdown' }] });
         return;
       case 'resources/read':
-        if (params.uri !== 'yahtzee://skill.md') {
+        if (params.uri !== 'yahtzee://rules') {
           sendError(-32602, 'Unknown resource URI.');
           return;
         }
-        sendResult({
-          contents: [{ uri: params.uri, mimeType: 'text/markdown', text: renderSkillMarkdown(requestBaseUrl(req)) }],
-        });
+        sendResult({ contents: [{ uri: params.uri, mimeType: 'text/markdown', text: renderMcpGuide() }] });
         return;
-      case 'tools/call':
-        executeTool(typeof params.name === 'string' ? params.name : '', asRecord(params.arguments), req, manager)
+      case 'tools/call': {
+        const name = typeof params.name === 'string' ? params.name : '';
+        if (!tools.some((t) => t.name === name)) {
+          sendResult({ isError: true, content: [{ type: 'text', text: `Unknown tool: ${name}` }] });
+          return;
+        }
+        executeTool(name, asRecord(params.arguments), req, manager)
           .then((output) => {
             sendResult({ content: [{ type: 'text', text: typeof output === 'string' ? output : JSON.stringify(output, null, 2) }] });
           })
@@ -331,6 +369,7 @@ export const mountMcpRoute = (app: Express, manager: GameManager): void => {
             sendResult({ isError: true, content: [{ type: 'text', text: err.message }] });
           });
         return;
+      }
       default:
         sendError(-32601, `Method not found: ${typeof rpc.method === 'string' ? rpc.method : ''}`);
     }

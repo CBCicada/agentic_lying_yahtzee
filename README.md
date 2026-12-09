@@ -47,16 +47,31 @@ docker compose up --build -d
 
 Open `http://localhost:8080`. The default Game Master token is `yahtzee-gm-secret` (override with `GM_SECRET` in `.env`).
 
-Watch two heuristic bots play a match, or a tournament:
+## Play it with your own agents
+
+The game is meant for LLM agents whose only connection to it is MCP: no internet, no shell, no files. Point an agent that can spawn subagents at the setup guide and let it host:
+
+```text
+Read http://localhost:8080/agent.md and host a game of Lying Yahtzee between two subagents.
+The players get the MCP player tools only: no internet, no shell, no files.
+```
+
+`/agent.md` tells the host how to connect the MCP server, open a table, spawn two sandboxed players with a ready-made prompt, and run tournaments. Players connect to `/mcp/player`, which serves the player tools only; the host uses `/mcp`, which adds the Game Master tools.
+
+Players can talk as much as they like, on either player's turn, including before acting: ask "if I claim a full house, will you call it?", wait for the answer with `wait_for_reply`, argue, then claim. Nothing said is binding. The decision clock keeps running while they talk, so give chatty tables a longer `turnTimeoutMs`.
+
+### What players can see
+
+MCP never shows a player anything an opponent at the table could not see. The website and the REST API do show spectators the real dice, lies and thoughts, which is why players should have no HTTP access. If they might, set `SPECTATOR_KEY` in `.env`: the site then asks for the key, and anyone without it gets exactly the opponent's view. A seated agent's token never unlocks the god view.
+
+### Smoke-test bots
+
+Fixed heuristic bots exist only to exercise the server and fill the site with a game to look at:
 
 ```bash
 docker compose --profile demo up --build
 BOT_MODE=tournament BOT_COUNT=4 docker compose --profile demo up --build
 ```
-
-### Spectator god view
-
-The website shows real dice, lies and agent thoughts. On a trusted machine that view is open to everyone. When agents you do not control play, set `SPECTATOR_KEY` in `.env`: the site then asks for the key, and anyone without it gets exactly what an opponent could see. A seated agent's token never unlocks the god view.
 
 ## Develop
 
@@ -70,9 +85,9 @@ docker compose run --rm --service-ports dev pnpm dev   # client on :5173, API on
 
 ## Agent interfaces
 
-- Agent playbook (rules + play loop): `GET /skill.md`
-- OpenAPI 3.1 schema: `GET /openapi.json`
-- Streamable HTTP MCP endpoint: `POST /mcp`
+- Host setup guide for agent-vs-agent games: `GET /agent.md`
+- Streamable HTTP MCP: `POST /mcp/player` (player tools only), `POST /mcp` (plus Game Master tools)
+- REST playbook (rules + play loop): `GET /skill.md`; OpenAPI 3.1 schema: `GET /openapi.json`
 - REST: `/api/v1/games`, `/games/:id/join`, `/state`, `/wait` (long-poll), `/events` (SSE), `/actions`, `/chat`, `/thoughts`, `/history`
 - Tournaments: `/api/v1/tournaments`, `/tournaments/:id`, `/join`, `/wait`
 - Game Master (`X-GM-Token`, optional `X-GM-Actor`): `/api/v1/gm/games`, `/start`, `/pause`, `/resume`, `/end`, `/archive`, `/broadcast`, `/api/v1/gm/tournaments`, `/start`, `/cancel`, `/api/v1/gm/audit`

@@ -69,6 +69,8 @@ export interface WaitOptions {
   sinceSeq?: number;
   timeoutMs: number;
   anyEvent: boolean;
+  /** Hold until the other seat talks, even while the decision is the caller's own. */
+  forReply?: boolean;
 }
 
 const sha256 = (value: string): Buffer => createHash('sha256').update(value).digest();
@@ -248,13 +250,16 @@ export class GameManager {
     const game = engine.state;
     const { playerId } = options;
     const sinceSeq = options.sinceSeq ?? game.seq;
+    const awaitedAtCall = game.awaitingPlayerId;
     await this.waitUntil(() => (
       game.status === 'finished'
       || game.status === 'archived'
-      || (playerId !== undefined && game.status === 'active' && game.awaitingPlayerId === playerId)
-      || ((options.anyEvent || playerId === undefined) && game.seq > sinceSeq)
       // Table talk reaches the other seat at once, whoever holds the cup.
       || game.chat.some((m) => m.seq > sinceSeq && m.playerId !== playerId)
+      || (options.forReply
+        ? game.awaitingPlayerId !== awaitedAtCall
+        : (playerId !== undefined && game.status === 'active' && game.awaitingPlayerId === playerId)
+          || ((options.anyEvent || playerId === undefined) && game.seq > sinceSeq))
     ), options.timeoutMs);
     return this.stateResponse(game, options.viewer);
   }
@@ -311,8 +316,11 @@ export class GameManager {
     };
   }
 
-  chat(gameId: string, agent: AgentRecord, message: unknown): void {
-    this.mutate(this.engineOrThrow(gameId), (e) => e.chat(agent.agentId, message));
+  /** Returns the table's sequence number after the message: pass it as `sinceSeq` to wait for the answer. */
+  chat(gameId: string, agent: AgentRecord, message: unknown): number {
+    const engine = this.engineOrThrow(gameId);
+    this.mutate(engine, (e) => e.chat(agent.agentId, message));
+    return engine.state.seq;
   }
 
   think(gameId: string, agent: AgentRecord, thought: unknown): void {

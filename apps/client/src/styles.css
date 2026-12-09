@@ -1553,7 +1553,8 @@ th.num, td.num { text-align: right; }
 .snippet pre {
   margin: 0;
   padding: 10px 12px;
-  overflow-x: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   font-size: 12px;
   line-height: 1.45;
 }

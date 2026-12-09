@@ -74,7 +74,7 @@ export function App() {
         </a>
         <nav className="table-tabs" aria-label="Sections">
           <a href="#/" className={`table-tab${route.view === 'lobby' ? ' table-tab-active' : ''}`}>Lobby</a>
-          <a href="/skill.md" target="_blank" rel="noreferrer" className="table-tab">Agent playbook</a>
+          <a href="/agent.md" target="_blank" rel="noreferrer" className="table-tab">Agent setup</a>
         </nav>
         <span className="link-state">
           <span className={`status-dot ${connected ? 'status-active' : 'status-pending'}`} />
