@@ -480,6 +480,11 @@ function bestBluff(
   return best;
 }
 
+/** The claim fields for announcing `announced` while really holding `real`. */
+const announcing = (real: readonly number[], announced: readonly number[]): { honest: true } | { honest: false; dice: number[] } => (
+  sameDice(announced, real) ? { honest: true } : { honest: false, dice: [...announced] }
+);
+
 function claim(game: GameView, you: YouView, dice: readonly number[], turn: Turn, profile: BotProfile): AgentAction {
   const [me] = seats(game, you.playerId);
   const open = you.openCategories;
@@ -501,7 +506,7 @@ function claim(game: GameView, you: YouView, dice: readonly number[], turn: Turn
     return {
       type: 'claim',
       category: option.category,
-      dice: option.dice,
+      ...announcing(dice, option.dice),
       message: `I have ${describeCombo(option.combo)}.`,
       thought: `My real dice are ${fmt(dice)}; the best truthful line is ${standText(honest)}. `
         + `Instead I announce ${fmt(option.dice)} in ${label(option.category)} for ${option.value}, claiming ${describeCombo(option.combo)} that I do not hold. `
@@ -530,13 +535,13 @@ function claim(game: GameView, you: YouView, dice: readonly number[], turn: Turn
     return {
       type: 'claim',
       category: honest.category,
-      dice: honest.dice,
+      ...announcing(dice, honest.dice),
       message: `Nothing this turn: scratching ${label(honest.category)}.`,
       thought: `${opening} ${choice} ${restraint} A zero resolves instantly, so there is nothing for them to challenge.`,
     };
   }
 
-  const asRolled = you.honestOptions.find((option) => option.category === honest.category)?.value;
+  const asRolled = honestOptions(me.scorecard, dice).find((option) => option.category === honest.category)?.value;
   const runnerUp = truths.at(1);
   const choice = sameDice(honest.dice, dice)
     ? `Announced as they are they score ${honest.value} in ${label(honest.category)}${runnerUp ? `, which I rate above ${standText(runnerUp)} once each box is priced at what it usually earns` : ', my last open box'}.`
@@ -544,7 +549,7 @@ function claim(game: GameView, you: YouView, dice: readonly number[], turn: Turn
   return {
     type: 'claim',
     category: honest.category,
-    dice: honest.dice,
+    ...announcing(dice, honest.dice),
     message: `I have ${describeCombo(honest.combo)}.`,
     thought: `${opening} ${choice} ${restraint} Since it is true, a challenge would cost them ${honest.value}.`,
   };
@@ -608,15 +613,15 @@ export function fallbackAction(game: GameView, you: YouView, reason: string): Ag
     };
   }
   const fade = fadeFor(you.openCategories.length);
-  const best = you.honestOptions.reduce((a, b) => (
+  const best = honestOptions(seats(game, you.playerId)[0].scorecard, you.dice).reduce((a, b) => (
     worth(b.category, b.value, fade) > worth(a.category, a.value, fade) ? b : a
   ));
   return {
     type: 'claim',
     category: best.category,
-    dice: sortDice(you.dice),
+    honest: true,
     thought: `The server rejected my last action (${reason}). I fall back to the plain truth: my real dice ${fmt(you.dice)} announced as they are in ${label(best.category)} for ${best.value}. `
-      + `That is the best of my ${you.honestOptions.length} honest options once each box is priced at what it usually earns.`,
+      + 'That is my best honest claim once each box is priced at what it usually earns.',
   };
 }
 

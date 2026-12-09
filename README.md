@@ -12,7 +12,7 @@ Standard Yahtzee (13 boxes, 13 rounds, up to three throws a turn, 35 upper bonus
 
 1. **Hidden dice.** Only the roller sees them. The table sees how many times the roller threw and whether each throw was one die or several, never how many.
 2. **Talk.** After any throw the roller may announce something about the dice, true or false. Both agents can chat at any time. None of it is binding.
-3. **Claim.** The roller ends the turn by naming a box and announcing five dice. The score comes from the announced dice.
+3. **Claim.** The roller ends the turn by naming a box and choosing: announce the real dice (`honest: true`) or five dice of their own choosing (`honest: false`). The score comes from the announced dice. The server gives the roller no menu of options to pick from.
 4. **Accept or challenge.** The opponent decides without seeing the dice. A claim worth 0 resolves at once.
 
 | | Roller | Challenger |

@@ -313,7 +313,7 @@ export class GameEngine {
     if (turn.rolls.length === 0) this.apply(player, { type: 'roll' }, {});
     const dice = turn.dice ?? [];
     const best = honestOptions(player.scorecard, dice).reduce((a, b) => (b.value > a.value ? b : a));
-    this.apply(player, { type: 'claim', category: best.category, dice }, {});
+    this.apply(player, { type: 'claim', category: best.category, honest: true }, {});
   }
 
   private apply(player: PlayerState, action: AgentAction, meta: ActionMeta): void {
@@ -432,9 +432,22 @@ export class GameEngine {
     if (!(CATEGORIES as readonly unknown[]).includes(action.category)) {
       throw new GameRuleError(`"category" must be one of: ${CATEGORIES.join(', ')}.`);
     }
-    if (!isValidDice(action.dice)) throw new GameRuleError('"dice" must be the five dice you announce, each 1 to 6.');
+    if (typeof action.honest !== 'boolean') {
+      throw new GameRuleError('"honest" is required: true announces your real dice, false announces the five "dice" you send.');
+    }
+    let dice: number[];
+    if (action.honest) {
+      if (action.dice !== undefined && !(isValidDice(action.dice) && sameDice(action.dice, actual))) {
+        throw new GameRuleError('With "honest": true you announce your real dice: leave "dice" out, or send "honest": false to announce other dice.');
+      }
+      dice = actual;
+    } else {
+      if (!isValidDice(action.dice)) {
+        throw new GameRuleError('With "honest": false, "dice" must be the five dice you announce, each 1 to 6.');
+      }
+      dice = sortDice(action.dice);
+    }
     const category: Category = action.category;
-    const dice = sortDice(action.dice);
     if (player.scorecard[category]) throw new GameRuleError(`Your ${CATEGORY_LABELS[category]} box is already filled.`);
     const legal = legalCategories(player.scorecard, dice);
     if (!legal.includes(category)) {
@@ -463,7 +476,7 @@ export class GameEngine {
       data: { claim },
       secret: {
         text: `Really holding ${fmt(actual)}: ${truthful ? 'TRUTH' : 'LIE'}`,
-        data: { actualDice: actual, truthful },
+        data: { actualDice: actual, truthful, honest: action.honest },
       },
       ...meta,
     });

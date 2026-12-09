@@ -342,10 +342,15 @@ export interface GameEvent {
 // Agent API
 // ---------------------------------------------------------------------------
 
+/**
+ * `claim`: `honest: true` announces the real dice under the cup (`dice` is not needed);
+ * `honest: false` announces the five `dice` sent instead. Either way the announced dice are scored,
+ * and whether the claim is a lie is decided by the combo rule, not by the flag.
+ */
 export type AgentAction =
   | { type: 'roll'; keep?: number[]; thought?: string }
   | { type: 'announce'; message: string; dice?: number[]; thought?: string }
-  | { type: 'claim'; category: Category; dice: number[]; message?: string; thought?: string }
+  | { type: 'claim'; category: Category; honest: boolean; dice?: number[]; message?: string; thought?: string }
   | { type: 'accept'; thought?: string }
   | { type: 'challenge'; thought?: string };
 
@@ -374,8 +379,6 @@ export interface YouView {
   dice: number[] | null;
   rollsLeft: number;
   openCategories: Category[];
-  /** What each legal box would score if you announced your real dice. Only while rolling with dice on the table. */
-  honestOptions: HonestOption[];
   totals: ScoreTotals;
   opponentTotals: ScoreTotals | null;
 }

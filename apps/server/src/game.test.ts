@@ -5,6 +5,7 @@ import type { AddressInfo } from 'node:net';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   CATEGORIES,
+  sameDice,
   scoreCategory,
   type ActionResponse,
   type AgentAction,
@@ -88,7 +89,9 @@ function table(config: Partial<GameConfig> = {}, base: Rig = rig()): Table {
     turn: (roller, real, claim, answer) => {
       base.load(...real);
       act(roller, { type: 'roll' });
-      act(roller, { type: 'claim', ...claim });
+      act(roller, sameDice(claim.dice, real)
+        ? { type: 'claim', category: claim.category, honest: true }
+        : { type: 'claim', honest: false, ...claim });
       if (answer) act(answer.by, { type: answer.type });
     },
   };
@@ -135,7 +138,7 @@ describe('hidden dice', () => {
     expect(godSees[1].secret?.data).toEqual({ dice: [1, 2, 3, 6, 6], kept: [1, 2, 3], rethrown: [4, 5], thrown: [6, 6] });
 
     // The prompt Bob gets with the claim describes the throws the same way.
-    t.act(t.ann, { type: 'claim', category: 'small_straight', dice: [1, 2, 3, 4, 6] });
+    t.act(t.ann, { type: 'claim', category: 'small_straight', honest: true });
     expect(t.manager.stateResponse(game, t.bob.agentId).you?.reasonForInput)
       .toContain('threw several dice, then several dice, then one die and claims Small Straight');
   });
@@ -227,6 +230,34 @@ describe('claims', () => {
     expect(game).toMatchObject({ phase: 'rolling', activePlayerId: t.bob.agentId, awaitingPlayerId: t.bob.agentId });
   });
 
+  it('makes every claim an explicit choice between the real dice and announced ones', () => {
+    const t = table();
+    t.load(2, 4, 4, 4, 6);
+    const rolled = t.act(t.ann, { type: 'roll' });
+    // The roller is handed the dice, not a menu of what to claim.
+    expect(rolled.you).not.toHaveProperty('honestOptions');
+
+    const claim = (fields: Record<string, unknown>) => () => (
+      t.manager.submitAction(t.gameId, t.ann, { type: 'claim', category: 'three_of_a_kind', ...fields })
+    );
+    expect(claim({ dice: [4, 4, 4, 6, 6] })).toThrow(/"honest" is required/);
+    expect(claim({ honest: true, dice: [4, 4, 4, 6, 6] })).toThrow(/leave "dice" out/);
+    expect(claim({ honest: false })).toThrow(/"dice" must be the five dice you announce/);
+
+    // Announcing other dice is not automatically a lie: free filler keeps the claim true.
+    const padded = t.act(t.ann, { type: 'claim', category: 'three_of_a_kind', honest: false, dice: [4, 4, 4, 6, 6] });
+    expect(padded.game.turn).toMatchObject({ claim: { dice: [4, 4, 4, 6, 6], value: 24 }, truthful: true });
+    const game = t.manager.getGameOrThrow(t.gameId);
+    expect(t.manager.history(game, 'god').findLast((e) => e.type === 'claimed')?.secret?.data).toMatchObject({ honest: false, truthful: true });
+    t.act(t.bob, { type: 'accept' });
+
+    // honest: true needs no dice; the real ones are announced.
+    t.load(1, 1, 2, 3, 5);
+    t.act(t.bob, { type: 'roll' });
+    const plain = t.act(t.bob, { type: 'claim', category: 'ones', honest: true });
+    expect(plain.game.turn?.claim).toMatchObject({ dice: [1, 1, 2, 3, 5], value: 2 });
+  });
+
   it('refuses a filled box and more than three throws', () => {
     const t = table();
     t.turn(t.ann, [1, 2, 3, 4, 6], { category: 'chance', dice: [1, 2, 3, 4, 6] }, { by: t.bob, type: 'accept' });
@@ -236,7 +267,7 @@ describe('claims', () => {
     t.act(t.ann, { type: 'roll', keep: [2, 2, 2, 2] });
     t.act(t.ann, { type: 'roll', keep: [2, 2, 2, 2] });
     expect(() => t.act(t.ann, { type: 'roll', keep: [2, 2, 2, 2] })).toThrow(/No rolls left/);
-    expect(() => t.act(t.ann, { type: 'claim', category: 'chance', dice: [2, 2, 2, 2, 4] })).toThrow(/already filled/);
+    expect(() => t.act(t.ann, { type: 'claim', category: 'chance', honest: true })).toThrow(/already filled/);
   });
 
   it('applies the joker rule and pays nothing for a caught bonus claim', () => {
@@ -248,8 +279,8 @@ describe('claims', () => {
     // A second real Yahtzee must go in Sixes; a wrong challenge costs the full 130.
     t.load(6, 6, 6, 6, 6);
     t.act(t.ann, { type: 'roll' });
-    expect(() => t.act(t.ann, { type: 'claim', category: 'full_house', dice: [6, 6, 6, 6, 6] })).toThrow(/Joker rule/);
-    t.act(t.ann, { type: 'claim', category: 'sixes', dice: [6, 6, 6, 6, 6] });
+    expect(() => t.act(t.ann, { type: 'claim', category: 'full_house', honest: true })).toThrow(/Joker rule/);
+    t.act(t.ann, { type: 'claim', category: 'sixes', honest: true });
     t.act(t.bob, { type: 'challenge' });
     expect(t.view('public').players[0]).toMatchObject({ yahtzeeBonus: 100, scorecard: { sixes: { score: 30, outcome: 'upheld' } } });
     expect(t.view('public').players[1].penalties).toBe(130);
@@ -374,7 +405,7 @@ describe('tournaments', () => {
     const [first, second] = r.manager.getGameOrThrow(gameId).players;
     r.load(6, 6, 6, 6, 6);
     r.manager.submitAction(gameId, { agentId: first.id, name: first.name }, { type: 'roll' });
-    r.manager.submitAction(gameId, { agentId: first.id, name: first.name }, { type: 'claim', category: 'chance', dice: [6, 6, 6, 6, 6] });
+    r.manager.submitAction(gameId, { agentId: first.id, name: first.name }, { type: 'claim', category: 'chance', honest: true });
     r.manager.submitAction(gameId, { agentId: second.id, name: second.name }, { type: 'accept' });
     r.manager.gmEndGame(gameId, 'GM');
   };
@@ -504,7 +535,7 @@ describe('HTTP and MCP', () => {
       expect(waited.table.chat.map((m) => m.message)).toEqual(['Nice weather.']);
       expect((await mcp('submit_action', { gameId, agentToken: bob.token, type: 'challenge' })).isError).toBe(true);
       const claimed = digestOf(await mcp('submit_action', {
-        gameId, agentToken: ann.token, type: 'claim', category: 'chance', dice: [1, 1, 1, 1, 1], thought: 'sandbagging',
+        gameId, agentToken: ann.token, type: 'claim', category: 'chance', honest: false, dice: [1, 1, 1, 1, 1], thought: 'sandbagging',
       }));
       expect(claimed.table).toMatchObject({ phase: 'responding', awaitingPlayerId: bob.playerId });
 

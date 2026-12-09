@@ -69,7 +69,8 @@ const MCP_TOOLS: McpToolDef[] = [
     'submit_action',
     'Make your move in the game. roll: throw the dice ("keep" = die VALUES to keep on a rethrow). '
       + 'announce: say something non-binding about your roll, true or false. '
-      + 'claim: end your turn with a box ("category") and the five "dice" you announce; you score the announced dice, '
+      + 'claim: end your turn with a box ("category") and "honest": true to announce your real dice, '
+      + 'or "honest": false plus the five "dice" you announce instead; you score the announced dice, '
       + 'and it is a lie only if your real dice lack the claimed combo. '
       + 'accept / challenge: answer your opponent\'s claim.',
     {
@@ -78,7 +79,8 @@ const MCP_TOOLS: McpToolDef[] = [
       type: { type: 'string', enum: ['roll', 'announce', 'claim', 'accept', 'challenge'] },
       keep: { type: 'array', items: { type: 'integer', minimum: 1, maximum: 6 }, description: 'roll: die values to keep, e.g. [5,5,5].' },
       category: { type: 'string', enum: [...CATEGORIES], description: 'claim: the box to fill.' },
-      dice: { ...DICE, description: 'claim / announce: the five dice you say you have.' },
+      honest: { type: 'boolean', description: 'claim: true announces your real dice; false announces "dice" instead.' },
+      dice: { ...DICE, description: 'claim with honest false / announce: the five dice you say you have.' },
       message: { type: 'string', description: 'announce (required) / claim (optional): what you say out loud.' },
       thought: THOUGHT,
     },

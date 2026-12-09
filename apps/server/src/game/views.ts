@@ -3,7 +3,6 @@ import {
   CATEGORIES,
   CATEGORY_LABELS,
   MAX_ROLLS,
-  honestOptions,
   scoreTotals,
   type GameEvent,
   type GameState,
@@ -91,9 +90,10 @@ const ANNOUNCE_ACTION: LegalAction = {
 
 const CLAIM_ACTION: LegalAction = {
   type: 'claim',
-  description: 'End your turn with a binding claim: one open box and the five dice you announce. You score the ANNOUNCED dice. '
-    + 'It is a lie only if your real dice do not contain the claimed combo.',
-  example: { type: 'claim', category: 'three_of_a_kind', dice: [5, 5, 5, 6, 6], thought: 'why' },
+  description: 'End your turn with a binding claim on one open box. "honest": true announces your real dice. '
+    + '"honest": false announces the five "dice" you send instead. You score the ANNOUNCED dice, '
+    + 'and it is a lie only if your real dice do not contain the claimed combo.',
+  example: { type: 'claim', category: 'three_of_a_kind', honest: false, dice: [5, 5, 5, 6, 6], thought: 'why' },
 };
 
 const RESPONSE_ACTIONS: LegalAction[] = [
@@ -149,7 +149,6 @@ export function buildYou(game: GameState, playerId: string): YouView | undefined
     dice,
     rollsLeft: rolling ? MAX_ROLLS - rollsUsed : 0,
     openCategories: CATEGORIES.filter((c) => me.scorecard[c] === undefined),
-    honestOptions: dice ? honestOptions(me.scorecard, dice) : [],
     totals: scoreTotals(me),
     opponentTotals: opponent ? scoreTotals(opponent) : null,
   };

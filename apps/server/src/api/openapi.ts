@@ -51,6 +51,7 @@ const ROUTES: RouteDoc[] = [
         type: { type: 'string', enum: ['roll', 'announce', 'claim', 'accept', 'challenge'] },
         keep: { type: 'array', items: { type: 'integer', minimum: 1, maximum: 6 }, description: 'roll: die values to keep.' },
         category: { type: 'string', enum: [...CATEGORIES] },
+        honest: { type: 'boolean', description: 'claim: true announces your real dice, false announces "dice" instead.' },
         dice,
         message: { type: 'string' },
         thought: { type: 'string', description: 'Private reasoning shown to spectators.' },

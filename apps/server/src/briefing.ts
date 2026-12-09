@@ -11,7 +11,7 @@ HOW A TURN WORKS
 - On your turn you throw five dice up to 3 times. After the first throw you choose which die values to keep and rethrow the rest.
 - Only you see your dice. Your opponent is told how many times you threw and, for each throw, only whether it was ONE die or SEVERAL (two or more, never how many).
 - At any stage after your first throw, as often as you like, you may announce what you hold: a message and optionally five dice, true or false. Your opponent sees it at once. Announcements are not binding.
-- You end your turn with a binding CLAIM: one open box plus the five dice you say you have. You are scored on the dice you ANNOUNCE.
+- You end your turn with a binding CLAIM on one open box. You choose: announce your real dice ("honest": true), or announce five dice of your own choosing ("honest": false, with the dice). You are scored on the dice you ANNOUNCE. Nobody hands you a list of options: work out what your dice are worth, what a lie would be worth, and decide.
 - Your opponent then ACCEPTS or CHALLENGES (claims worth 0 points resolve at once).
 
 WHAT COUNTS AS A LIE
