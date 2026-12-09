@@ -39,10 +39,10 @@ describe('box scores', () => {
       fours: { score: 12, round: 4, outcome: 'accepted' },
       fives: { score: 15, round: 5, outcome: 'accepted' },
       sixes: { score: 18, round: 6, outcome: 'upheld' },
-      yahtzee: { score: -50, round: 7, outcome: 'caught' },
+      yahtzee: { score: 0, round: 7, outcome: 'caught' },
     };
     expect(scoreTotals({ scorecard, yahtzeeBonus: 0, penalties: 40 })).toEqual({
-      upper: 63, upperBonus: 35, lower: -50, yahtzeeBonus: 0, card: 48, penalties: 40, total: 8,
+      upper: 63, upperBonus: 35, lower: 0, yahtzeeBonus: 0, card: 98, penalties: 40, total: 58,
     });
   });
 });
@@ -100,7 +100,7 @@ describe('extra Yahtzees', () => {
 
   it('pays no bonus when the Yahtzee box holds a scratch or a caught lie', () => {
     const scratched: Scorecard = { yahtzee: { score: 0, round: 1, outcome: 'accepted' } };
-    const caught: Scorecard = { yahtzee: { score: -50, round: 1, outcome: 'caught' } };
+    const caught: Scorecard = { yahtzee: { score: 0, round: 1, outcome: 'caught' } };
     expect(evaluateClaim(scratched, 'fours', [4, 4, 4, 4, 4]).yahtzeeBonus).toBe(0);
     expect(evaluateClaim(caught, 'fours', [4, 4, 4, 4, 4]).yahtzeeBonus).toBe(0);
   });

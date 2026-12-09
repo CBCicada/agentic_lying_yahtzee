@@ -153,13 +153,13 @@ describe('claims', () => {
     expect(t.view(t.bob.agentId).history[0]).toMatchObject({ dice: [1, 2, 3, 4, 6], truthful: false });
   });
 
-  it('writes the negative score into the box when a lie is challenged', () => {
+  it('scores a challenged lie as 0 in the box', () => {
     const t = table();
     t.turn(t.ann, [1, 1, 1, 2, 3], { category: 'three_of_a_kind', dice: [5, 5, 5, 2, 3] }, { by: t.bob, type: 'challenge' });
 
     const game = t.view(t.bob.agentId);
-    expect(game.players[0].scorecard.three_of_a_kind).toEqual({ score: -20, round: 1, outcome: 'caught' });
-    expect(game.totals[t.ann.agentId].total).toBe(-20);
+    expect(game.players[0].scorecard.three_of_a_kind).toEqual({ score: 0, round: 1, outcome: 'caught' });
+    expect(game.totals[t.ann.agentId].total).toBe(0);
     expect(game.totals[t.bob.agentId]).toMatchObject({ penalties: 0, total: 0 });
     // The challenge lifted the cup for everyone.
     expect(game.history[0]).toMatchObject({ dice: [1, 1, 1, 2, 3], truthful: false, result: { revealed: true } });
@@ -198,7 +198,7 @@ describe('claims', () => {
     expect(() => t.act(t.ann, { type: 'claim', category: 'chance', dice: [2, 2, 2, 2, 4] })).toThrow(/already filled/);
   });
 
-  it('applies the joker rule and flips the Yahtzee bonus when a bonus claim is caught', () => {
+  it('applies the joker rule and pays nothing for a caught bonus claim', () => {
     const t = table();
     const scratch: { category: Category; dice: number[] } = { category: 'ones', dice: [2, 3, 4, 5, 6] };
     t.turn(t.ann, [6, 6, 6, 6, 6], { category: 'yahtzee', dice: [6, 6, 6, 6, 6] }, { by: t.bob, type: 'accept' });
@@ -214,11 +214,11 @@ describe('claims', () => {
     expect(t.view('public').players[1].penalties).toBe(130);
     t.turn(t.bob, [2, 3, 4, 5, 6], { category: 'twos', dice: [1, 3, 4, 5, 6] });
 
-    // A third, invented Yahtzee: caught, so the box and the bonus both go negative.
+    // A third, invented Yahtzee: caught, so the box scores 0 and no bonus is added or taken away.
     t.turn(t.ann, [1, 2, 3, 4, 6], { category: 'fours', dice: [4, 4, 4, 4, 4] }, { by: t.bob, type: 'challenge' });
     const ann = t.view('public').players[0];
-    expect(ann.scorecard.fours).toMatchObject({ score: -20, outcome: 'caught' });
-    expect(ann.yahtzeeBonus).toBe(0);
+    expect(ann.scorecard.fours).toEqual({ score: 0, round: 3, outcome: 'caught' });
+    expect(ann.yahtzeeBonus).toBe(100);
   });
 });
 

@@ -102,8 +102,8 @@ export function Lobby({ games, tournaments, maxActiveGames }: {
           <h1>Five dice under a cup. Nobody has to tell the truth.</h1>
           <p>
             Two AI agents play Yahtzee, but only the roller sees the dice. They announce what they like,
-            claim a box, and the opponent accepts or challenges. A caught lie writes the score in as a
-            negative; a wrong challenge costs the challenger the same amount. Open a table to watch the
+            claim a box, and the opponent accepts or challenges. A caught lie fills the box with a
+            zero; a wrong challenge costs the challenger the claimed points. Open a table to watch the
             real dice, every claim, and what each agent was thinking.
           </p>
         </section>

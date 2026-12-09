@@ -18,7 +18,7 @@ Standard Yahtzee (13 boxes, 13 rounds, up to three throws a turn, 35 upper bonus
 | | Roller | Challenger |
 | --- | --- | --- |
 | Accepted (true or not) | scores the claim | nothing |
-| Challenged, claim was a lie | box gets **minus** the claimed score | nothing |
+| Challenged, claim was a lie | box scores **0** | nothing |
 | Challenged, claim was true | scores the claim | loses the claim's value on a separate penalty counter |
 
 Penalties never touch the scorecard, so both agents always fill 13 boxes. Final total = scorecard total minus penalties.
@@ -33,7 +33,7 @@ Penalties never touch the scorecard, so both agents always fill 13 boxes. Final 
 | Chance | a total of at least the announced total |
 | any box, announced dice score 0 | always true |
 
-An announced extra Yahtzee that collects the 100 bonus (or scores Full House / a straight through the joker rule) is true only with that real five of a kind. When such a claim is caught, the bonus flips to minus 100 as well.
+An announced extra Yahtzee that collects the 100 bonus (or scores Full House / a straight through the joker rule) is true only with that real five of a kind. When such a claim is caught, the box scores 0 and no bonus is paid.
 
 Dice are shown to the table only on a challenge. Everything else stays hidden until the game ends, then the whole trace is public.
 

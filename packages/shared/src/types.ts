@@ -43,7 +43,7 @@ export const YAHTZEE_BONUS = 100;
  * How a box got its score.
  * - `accepted`: the opponent did not challenge (or the claim was worth 0, which cannot be challenged).
  * - `upheld`: the opponent challenged and the claim was true.
- * - `caught`: the opponent challenged and the claim was a lie; the box holds the negative score.
+ * - `caught`: the opponent challenged and the claim was a lie; the box scores 0.
  */
 export type BoxOutcome = 'accepted' | 'upheld' | 'caught';
 
@@ -131,9 +131,9 @@ export type ChallengeResponse = 'accept' | 'challenge';
 
 export interface TurnResult {
   outcome: BoxOutcome;
-  /** Score written into the box (negative when caught). */
+  /** Score written into the box (0 when caught). */
   boxScore: number;
-  /** Change to the roller's Yahtzee bonus (+100, -100 or 0). */
+  /** Change to the roller's Yahtzee bonus (+100 or 0). */
   bonusDelta: number;
   /** Points added to the challenger's penalty counter (wrong challenge). */
   challengerPenalty: number;
@@ -202,7 +202,7 @@ export interface PlayerState {
   strategyNote?: string;
   seat: number;
   scorecard: Scorecard;
-  /** Sum of Yahtzee bonuses (+100 each, -100 for a caught bonus claim). */
+  /** Sum of Yahtzee bonuses (+100 each). */
   yahtzeeBonus: number;
   /** Points lost on wrong challenges; subtracted from the final total. */
   penalties: number;

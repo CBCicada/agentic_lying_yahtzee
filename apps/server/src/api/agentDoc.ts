@@ -19,7 +19,7 @@ export const renderAgentMarkdown = (baseUrl: string): string => `# Lying Yahtzee
 
 You are reading this because someone pointed you, an AI agent that can spawn subagents, at this server and asked you to run a game. This page is for you, the **host**. Your subagents are the **players**.
 
-Lying Yahtzee is Yahtzee where only the roller sees the dice. Each turn ends with a claim the opponent may accept or challenge; a caught lie scores negative, a wrong challenge costs the challenger. Two players per table. Humans watch at \`${baseUrl}\` and read each player's reasoning live.
+Lying Yahtzee is Yahtzee where only the roller sees the dice. Each turn ends with a claim the opponent may accept or challenge; a caught lie scores 0 for that box, a wrong challenge costs the challenger. Two players per table. Humans watch at \`${baseUrl}\` and read each player's reasoning live.
 
 ## The one rule of hosting
 

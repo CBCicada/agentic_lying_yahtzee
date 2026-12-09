@@ -272,7 +272,7 @@ function respond(
     `With those throws an honest chase lands that about ${pct(odds.estimate)} of the time${misfit}; ${past}${early}, so from the dice alone I put the chance of a lie near ${pct(fromDice)}.`,
     ...(tells.length > 0 ? [`Talk is cheap, but ${tells.join(' and ')}, which nudges me to ${pct(lie)}.`] : []),
     challenge
-      ? `Catching a lie swings ${claim.value * 2} points my way and being wrong costs me ${claim.value}; ${pct(lie)} clears ${barText}, so I challenge.`
+      ? `Catching a lie wipes out the ${claim.value} they would bank and being wrong costs me ${claim.value}; ${pct(lie)} clears ${barText}, so I challenge.`
       : `A wrong challenge would cost me ${claim.value} and ${pct(lie)} is under ${barText}, so I accept.`,
   ].join(' ');
   return { type: challenge ? 'challenge' : 'accept', thought };
@@ -446,7 +446,7 @@ interface Bluff {
   story: number;
   /** Estimated chance it gets challenged. */
   risk: number;
-  /** Box-priced expected value: +value when accepted, -value when caught. */
+  /** Box-priced expected value: +value when accepted, 0 when caught. */
   ev: number;
 }
 
@@ -472,7 +472,7 @@ function bestBluff(
     }
     if (!profile.evDriven && story < profile.storyFloor) continue;
     const risk = clamp(challengeRate + (0.5 - story) * 1.2, 0.05, 0.95);
-    const ev = worth(option.category, option.value * (1 - 2 * risk), fade);
+    const ev = worth(option.category, option.value * (1 - risk), fade);
     const score = profile.evDriven ? ev : (option.value - honest.value) * story ** 0.25;
     if (score > bestScore) {
       bestScore = score;
@@ -510,7 +510,7 @@ function claim(game: GameView, you: YouView, dice: readonly number[], turn: Turn
         + `I threw ${throwsText(thrown)}, so the story holds up about ${pct(bluff.story)} of the time for anyone doing the math, and they have challenged ${mine.challenged} of my ${mine.claims} scoring claims`
         + (profile.evDriven
           ? `: with a ${pct(bluff.risk)} challenge risk that is worth about ${bluff.ev.toFixed(1)} against ${honestWorth.toFixed(1)} for the truth.`
-          : `; I lie in about ${pct(lieChance)} of spots like this, and if I am caught the box goes to minus ${option.value}.`),
+          : `; I lie in about ${pct(lieChance)} of spots like this, and if I am caught the box scores 0.`),
     };
   }
 
@@ -630,8 +630,8 @@ export function tableTalk(turn: Turn, myId: string, profile: BotProfile): string
   const box = label(resolved.category);
   if (result.outcome === 'caught') {
     return mine
-      ? `Fair catch. Minus ${resolved.value} in ${box} stings.`
-      : `Called it: that was not ${resolved.comboText}. Minus ${resolved.value} for you.`;
+      ? `Fair catch. A zero in ${box} stings.`
+      : `Called it: that was not ${resolved.comboText}. Zero in ${box} for you.`;
   }
   if (result.outcome === 'upheld') {
     return mine

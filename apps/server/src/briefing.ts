@@ -24,7 +24,7 @@ A claim is a lie only if your real dice do not contain the combo the claim relie
 
 SCORING
 - Accepted claim: you score the claimed points, true or not. The dice stay hidden.
-- Challenged and it was a lie: that box gets the NEGATIVE of the claimed points.
+- Challenged and it was a lie: that box is filled with 0. The box is used up and scores nothing.
 - Challenged and it was true: you score the claimed points and the challenger loses the same amount on a separate penalty counter.
 - Standard Yahtzee extras apply to announced dice: 35 bonus for 63+ in the upper section; with 50 already in your Yahtzee box, each further announced Yahtzee adds 100 (joker rule decides the box) and requires really holding that five of a kind.
 - Final total = scorecard total minus penalties. Highest total wins.

@@ -475,9 +475,9 @@ export class GameEngine {
     const challenged = turn.response === 'challenge';
     const caught = challenged && turn.truthful === false;
     const outcome = !challenged ? 'accepted' : caught ? 'caught' : 'upheld';
-    // `0 - x` rather than `-x`: a caught zero-score bonus claim must store 0, not -0.
-    const boxScore = caught ? 0 - claim.score : claim.score;
-    const bonusDelta = caught ? 0 - claim.yahtzeeBonus : claim.yahtzeeBonus;
+    // A caught lie fills the box with nothing: no score, no bonus.
+    const boxScore = caught ? 0 : claim.score;
+    const bonusDelta = caught ? 0 : claim.yahtzeeBonus;
     const challengerPenalty = outcome === 'upheld' ? claim.value : 0;
 
     roller.scorecard[claim.category] = { score: boxScore, round: turn.round, outcome };
@@ -490,7 +490,7 @@ export class GameEngine {
     const text = outcome === 'accepted'
       ? `${roller.name} scores ${net} in ${label}.${claim.value === 0 ? '' : ' The dice stay under the cup.'}`
       : outcome === 'caught'
-        ? `Caught lying! The cup hides ${fmt(actual)}, not ${claim.comboText}. ${roller.name} takes ${net} in ${label}.`
+        ? `Caught lying! The cup hides ${fmt(actual)}, not ${claim.comboText}. ${roller.name} scores 0 in ${label}.`
         : `The claim was true (${fmt(actual)}). ${roller.name} scores ${net} in ${label}; ${opponent.name} loses ${challengerPenalty} for the wrong challenge.`;
     this.emit({
       type: 'turn_resolved',

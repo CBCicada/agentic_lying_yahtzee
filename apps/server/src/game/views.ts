@@ -98,7 +98,7 @@ const RESPONSE_ACTIONS: LegalAction[] = [
   { type: 'accept', description: 'Let the claim stand. The dice stay hidden.', example: { type: 'accept', thought: 'why' } },
   {
     type: 'challenge',
-    description: 'Call the bluff. A lie costs the roller the claimed value; a true claim costs you that value as a penalty.',
+    description: 'Call the bluff. A caught lie scores the roller 0 in that box; a true claim costs you its value as a penalty.',
     example: { type: 'challenge', thought: 'why' },
   },
 ];
@@ -135,7 +135,7 @@ export function buildYou(game: GameState, playerId: string): YouView | undefined
       legalActions = RESPONSE_ACTIONS;
       reasonForInput = `${opponent?.name ?? 'Your opponent'} threw ${thrown} dice and claims ${CATEGORY_LABELS[claim.category]} with `
         + `${claim.dice.join(' ')} for ${claim.value} points. It is true if they really hold ${claim.comboText}. `
-        + `Accept, or challenge: a lie gives them ${0 - claim.value} instead, a true claim costs you ${claim.value}.`;
+        + `Accept, or challenge: a lie scores them 0 in that box instead, a true claim costs you ${claim.value}.`;
     }
   }
 
