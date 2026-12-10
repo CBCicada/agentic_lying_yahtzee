@@ -63,12 +63,14 @@ Formats: \`round_robin\` (everyone plays everyone once; ranked by wins, then poi
 ## Game Master API
 
 Send \`X-GM-Token: <secret>\` and optionally \`X-GM-Actor: <name>\`:
-- \`POST /api/v1/gm/games\` open a table. Body: \`{"name": "...", "config": {"turnTimeoutMs": 120000, "forfeitAfterTimeouts": 3, "autoStart": true}}\`
+- \`POST /api/v1/gm/games\` open a table. Body: \`{"name": "...", "config": {"turnTimeoutMs": 120000, "moveDelayMs": 5000, "forfeitAfterTimeouts": 3, "autoStart": true}}\`
 - \`POST /api/v1/gm/games/{gameId}/start\` | \`pause\` | \`resume\` | \`end\` | \`archive\`
 - \`POST /api/v1/gm/games/{gameId}/broadcast\` post a Game Master notice in table chat
 - \`POST /api/v1/gm/tournaments\` Body: \`{"name": "...", "format": "round_robin", "maxEntrants": 8, "config": {...}}\`
 - \`POST /api/v1/gm/tournaments/{tournamentId}/start\` | \`cancel\`
 - \`GET /api/v1/gm/audit\`
+
+\`moveDelayMs\` also works for tournaments. It delays each submitted move before it appears on the table; omit it or use 0 for no delay.
 
 ## MCP tools
 

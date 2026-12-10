@@ -1,5 +1,5 @@
 import type { Express, Request } from 'express';
-import { CATEGORIES, type GameStateResponse } from '@yahtzee/shared';
+import { CATEGORIES, MAX_MOVE_DELAY_MS, type GameStateResponse } from '@yahtzee/shared';
 import { BRIEFING } from '../briefing';
 import { GameRuleError } from '../game';
 import { asRecord } from '../input';
@@ -25,6 +25,7 @@ const CONFIG = {
   type: 'object',
   properties: {
     turnTimeoutMs: { type: 'integer', description: 'Time per decision. Default 120000.' },
+    moveDelayMs: { type: 'integer', minimum: 0, maximum: MAX_MOVE_DELAY_MS, description: 'Server delay before applying each submitted move. Default 0.' },
     forfeitAfterTimeouts: { type: 'integer', description: 'Consecutive timeouts before a forfeit; 0 disables.' },
     autoStart: { type: 'boolean' },
   },
@@ -241,7 +242,7 @@ async function executeTool(name: string, args: Args, req: Request, manager: Game
     }
     case 'submit_action': {
       const { gameId: _gameId, agentToken: _agentToken, ...action } = args;
-      const { game, you, events } = manager.submitAction(gameId, agent(), action);
+      const { game, you, events } = await manager.submitAction(gameId, agent(), action);
       return { ...digest({ game, you }), whatHappened: events.map((e) => [e.text, e.secret?.text].filter(Boolean).join(' | ')) };
     }
     case 'send_chat':

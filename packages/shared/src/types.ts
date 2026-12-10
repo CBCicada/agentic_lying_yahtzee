@@ -172,9 +172,13 @@ export type GameStatus = 'lobby' | 'active' | 'paused' | 'finished' | 'archived'
 export type GamePhase = 'rolling' | 'responding';
 export type EndReason = 'completed' | 'forfeit' | 'gm_ended';
 
+export const MAX_MOVE_DELAY_MS = 30_000;
+
 export interface GameConfig {
   /** Time an agent has for each decision. */
   turnTimeoutMs: number;
+  /** Server delay before applying a submitted move. Omitted or zero disables it. */
+  moveDelayMs?: number;
   /** Consecutive timeouts after which an agent forfeits. 0 disables forfeits. */
   forfeitAfterTimeouts: number;
   /** Start as soon as both seats are filled. */

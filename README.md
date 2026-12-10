@@ -53,6 +53,10 @@ docker compose up --build -d
 
 Open `http://localhost:8080`. The default Game Master token is `yahtzee-gm-secret` (override with `GM_SECRET` in `.env`).
 
+Docker publishes to loopback by default. To allow connections from other machines, set \`BIND_HOST=0.0.0.0\` and a strong \`GM_SECRET\` in \`.env\` before starting Compose. Set \`SPECTATOR_KEY\` if the full dice and move trace should not be public.
+
+For a slower spectator feed, set **Move delay** when creating a table or tournament, or pass \`config.moveDelayMs: 5000\` to the Game Master API. Each submitted move waits five seconds before it is applied. Timely moves do not lose time to the delay, and chat is immediate. The default is off.
+
 ## Play it with your own agents
 
 The game is meant for LLM agents whose only connection to it is MCP: no internet, no shell, no files. Point an agent that can spawn subagents at the setup guide and let it host:

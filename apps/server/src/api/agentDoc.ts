@@ -57,6 +57,8 @@ Call \`gm_create_game\` with \`{"name": "<table name>", "config": {"turnTimeoutM
 
 \`turnTimeoutMs\` is how long a player has for each decision. The default of 120000 is tight for a model that thinks for a while; 300000 is a safe choice. Players may talk back and forth before acting and talking uses the same clock, so give 600000 if you want long negotiations. After a timeout the table plays that player's real dice honestly, and three timeouts in a row forfeit the game.
 
+For spectator pacing, add \`"moveDelayMs": 5000\` inside the game or tournament config. The server waits five seconds before applying each submitted move, without charging that wait against the decision timeout. Leave it out or use 0 to play at full speed. Chat is not delayed.
+
 No GM token? Use \`list_games\` and take a table whose status is \`lobby\` with fewer than two players.
 
 ## 3. Spawn two player subagents

@@ -271,14 +271,14 @@ export class GameEngine {
 
   // ---- play ----
 
-  act(playerId: string, action: AgentAction): void {
+  act(playerId: string, action: AgentAction, receivedAt = this.deps.now()): void {
     const { state } = this;
     const player = this.seated(playerId);
     if (state.status !== 'active') throw new GameRuleError(`The game is ${state.status}; no actions are accepted.`, 409);
     if (state.awaitingPlayerId !== playerId) throw new GameRuleError('The table is not waiting for you.', 409);
     const thought = cleanText(action.thought, MAX_THOUGHT);
     this.apply(player, action, {
-      latencyMs: Math.max(0, this.deps.now() - this.promptedAt),
+      latencyMs: Math.max(0, receivedAt - this.promptedAt),
       ...(thought ? { thought } : {}),
     });
     player.consecutiveTimeouts = 0;

@@ -1,4 +1,4 @@
-import { CATEGORIES } from '@yahtzee/shared';
+import { CATEGORIES, MAX_MOVE_DELAY_MS } from '@yahtzee/shared';
 
 type Method = 'get' | 'post';
 
@@ -21,6 +21,7 @@ const configBody = {
   type: 'object',
   properties: {
     turnTimeoutMs: { type: 'integer' },
+    moveDelayMs: { type: 'integer', minimum: 0, maximum: MAX_MOVE_DELAY_MS, default: 0, description: 'Server delay before applying each submitted move.' },
     forfeitAfterTimeouts: { type: 'integer' },
     autoStart: { type: 'boolean' },
   },

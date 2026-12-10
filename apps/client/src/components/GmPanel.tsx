@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import {
   DEFAULT_GAME_CONFIG,
+  MAX_MOVE_DELAY_MS,
   type GameStatus,
   type GameSummary,
   type TournamentFormat,
@@ -108,10 +109,21 @@ function UnlockForm({ onUnlock }: { onUnlock: (token: string) => void }) {
   );
 }
 
+function MoveDelayField({ seconds, onChange }: { seconds: number; onChange: (seconds: number) => void }) {
+  return (
+    <label className="field-label">
+      <span>Move delay (s, 0 = off)</span>
+      <input type="number" min={0} max={MAX_MOVE_DELAY_MS / 1000} step={0.1} value={seconds}
+        onChange={(e) => onChange(e.target.valueAsNumber)} required />
+    </label>
+  );
+}
+
 function CreateTableForm({ token }: { token: string }) {
   const { busy, error, run } = useGmRun();
   const [name, setName] = useState('');
   const [timeoutSeconds, setTimeoutSeconds] = useState(DEFAULT_GAME_CONFIG.turnTimeoutMs / 1000);
+  const [moveDelaySeconds, setMoveDelaySeconds] = useState(0);
   const [forfeitAfter, setForfeitAfter] = useState(DEFAULT_GAME_CONFIG.forfeitAfterTimeouts);
   const [autoStart, setAutoStart] = useState(DEFAULT_GAME_CONFIG.autoStart);
   const [created, setCreated] = useState<{ gameId: string; name: string } | null>(null);
@@ -126,6 +138,7 @@ function CreateTableForm({ token }: { token: string }) {
             name: name.trim() || undefined,
             config: {
               turnTimeoutMs: timeoutSeconds * 1000,
+              moveDelayMs: moveDelaySeconds * 1000,
               forfeitAfterTimeouts: forfeitAfter,
               autoStart,
             },
@@ -162,6 +175,7 @@ function CreateTableForm({ token }: { token: string }) {
           />
         </label>
       </div>
+      <MoveDelayField seconds={moveDelaySeconds} onChange={setMoveDelaySeconds} />
       <label className="checkbox-row">
         <input type="checkbox" checked={autoStart} onChange={(e) => setAutoStart(e.target.checked)} />
         Start as soon as both seats are filled
@@ -182,6 +196,7 @@ function CreateTournamentForm({ token }: { token: string }) {
   const [name, setName] = useState('');
   const [format, setFormat] = useState<TournamentFormat>('round_robin');
   const [maxEntrants, setMaxEntrants] = useState(8);
+  const [moveDelaySeconds, setMoveDelaySeconds] = useState(0);
   const [created, setCreated] = useState<{ tournamentId: string; name: string } | null>(null);
 
   return (
@@ -194,6 +209,7 @@ function CreateTournamentForm({ token }: { token: string }) {
             name: name.trim() || undefined,
             format,
             maxEntrants,
+            config: { moveDelayMs: moveDelaySeconds * 1000 },
           });
           setCreated(tournament);
           setName('');
@@ -224,6 +240,7 @@ function CreateTournamentForm({ token }: { token: string }) {
           />
         </label>
       </div>
+      <MoveDelayField seconds={moveDelaySeconds} onChange={setMoveDelaySeconds} />
       {error && <span className="form-error">{error}</span>}
       {created && (
         <span className="form-notice">

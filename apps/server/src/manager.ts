@@ -1,6 +1,7 @@
 import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import {
   DEFAULT_GAME_CONFIG,
+  MAX_MOVE_DELAY_MS,
   type ActionResponse,
   type AgentAction,
   type GameConfig,
@@ -102,6 +103,7 @@ function normalizeConfig(input: unknown, forced: Partial<GameConfig> = {}): Game
   const patch = asRecord(input);
   return {
     turnTimeoutMs: clampInt(patch.turnTimeoutMs, base.turnTimeoutMs, 1_000, 3_600_000),
+    moveDelayMs: clampInt(patch.moveDelayMs, 0, 0, MAX_MOVE_DELAY_MS),
     forfeitAfterTimeouts: clampInt(patch.forfeitAfterTimeouts, base.forfeitAfterTimeouts, 0, 20),
     autoStart: typeof patch.autoStart === 'boolean' ? patch.autoStart : base.autoStart,
     ...forced,
@@ -120,6 +122,7 @@ export class GameManager {
   private readonly spectatorKey: string | undefined;
   private readonly deps: EngineDeps;
   private readonly games = new Map<string, GameEngine>();
+  private readonly pendingMoves = new Map<string, (reason: string) => void>();
   private readonly tournaments = new Map<string, TournamentState>();
   private readonly listeners = new Set<(update: ManagerUpdate) => void>();
   private readonly timer: NodeJS.Timeout | undefined;
@@ -147,6 +150,8 @@ export class GameManager {
 
   close(): void {
     clearInterval(this.timer);
+    for (const cancel of this.pendingMoves.values()) cancel('The server is shutting down.');
+    this.pendingMoves.clear();
     this.listeners.clear();
     this.db.close();
   }
@@ -161,7 +166,7 @@ export class GameManager {
     const now = this.deps.now();
     for (const engine of this.games.values()) {
       const { status, turnDeadlineAt } = engine.state;
-      if (status === 'active' && turnDeadlineAt !== null && Date.parse(turnDeadlineAt) <= now) {
+      if (status === 'active' && turnDeadlineAt !== null && Date.parse(turnDeadlineAt) <= now && !this.pendingMoves.has(engine.state.gameId)) {
         this.mutate(engine, (e) => e.timeout());
       }
     }
@@ -292,13 +297,41 @@ export class GameManager {
     };
   }
 
-  submitAction(gameId: string, agent: AgentRecord, action: unknown): ActionResponse {
+  submitAction(gameId: string, agent: AgentRecord, action: unknown): ActionResponse | Promise<ActionResponse> {
     const engine = this.engineOrThrow(gameId);
-    const playerId = agent.agentId;
+    const { status, awaitingPlayerId, turnDeadlineAt, config } = engine.state;
+    const delay = config.moveDelayMs ?? 0;
+    if (delay === 0 || status !== 'active' || awaitingPlayerId !== agent.agentId || !isAgentAction(action)) {
+      return this.applyAction(engine, agent.agentId, action);
+    }
+    if (this.pendingMoves.has(gameId)) throw new GameRuleError('A move is already queued for this decision.', 409);
+    const receivedAt = this.deps.now();
+    if (turnDeadlineAt !== null && receivedAt >= Date.parse(turnDeadlineAt)) {
+      throw new GameRuleError('The decision deadline has passed.', 409);
+    }
+
+    // Reserve the decision at receipt; server pacing must not cost the player a timeout.
+    const { promise, resolve, reject } = Promise.withResolvers<ActionResponse>();
+    const timer = setTimeout(() => {
+      this.pendingMoves.delete(gameId);
+      try {
+        resolve(this.applyAction(engine, agent.agentId, action, receivedAt));
+      } catch (error) {
+        reject(error);
+      }
+    }, delay);
+    this.pendingMoves.set(gameId, (reason) => {
+      clearTimeout(timer);
+      reject(new GameRuleError(reason, 409));
+    });
+    return promise;
+  }
+
+  private applyAction(engine: GameEngine, playerId: string, action: unknown, receivedAt?: number): ActionResponse {
     let events: GameEvent[];
     try {
       if (!isAgentAction(action)) throw new GameRuleError('The body must be a JSON object with a string "type".');
-      events = this.mutate(engine, (e) => e.act(playerId, action));
+      events = this.mutate(engine, (e) => e.act(playerId, action, receivedAt));
     } catch (err) {
       // Illegal attempts are part of the agent's trace.
       if (err instanceof GameRuleError && engine.player(playerId)) {
@@ -533,6 +566,13 @@ export class GameManager {
     const game = engine.state;
     const wasFinished = game.status === 'finished';
     fn(engine);
+    if (game.status !== 'active') {
+      const cancel = this.pendingMoves.get(game.gameId);
+      if (cancel) {
+        this.pendingMoves.delete(game.gameId);
+        cancel(`The game is ${game.status}; the queued move was cancelled.`);
+      }
+    }
     const events = engine.drain();
     this.db.saveGame(game, events);
     const revealed = !wasFinished && game.status === 'finished';

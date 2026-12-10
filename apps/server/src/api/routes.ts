@@ -128,8 +128,8 @@ export const mountApiRoutes = (app: Express, manager: GameManager): void => {
     });
   }));
 
-  app.post('/api/v1/games/:id/actions', wrap((req, res) => {
-    res.json(manager.submitAction(String(req.params.id), requireAgent(req), req.body));
+  app.post('/api/v1/games/:id/actions', wrap(async (req, res) => {
+    res.json(await manager.submitAction(String(req.params.id), requireAgent(req), req.body));
   }));
 
   app.post('/api/v1/games/:id/chat', wrap((req, res) => {

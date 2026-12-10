@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import type { AddressInfo } from 'node:net';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   CATEGORIES,
   sameDice,
@@ -58,7 +58,7 @@ interface Table extends Rig {
   gameId: string;
   ann: { agentId: string; name: string; token: string };
   bob: { agentId: string; name: string; token: string };
-  act: (who: { agentId: string; name: string }, action: AgentAction) => ReturnType<GameManager['submitAction']>;
+  act: (who: { agentId: string; name: string }, action: AgentAction) => ActionResponse;
   view: (viewer: Viewer) => GameStateResponse['game'];
   /** One whole turn: throw `real`, claim, and optionally have the other seat answer. */
   turn: (
@@ -78,7 +78,11 @@ function table(config: Partial<GameConfig> = {}, base: Rig = rig()): Table {
   };
   const ann = seat('Ann');
   const bob = seat('Bob');
-  const act: Table['act'] = (who, action) => manager.submitAction(gameId, who, action);
+  const act: Table['act'] = (who, action) => {
+    const result = manager.submitAction(gameId, who, action);
+    if (result instanceof Promise) throw new Error('Use submitAction directly on a paced table');
+    return result;
+  };
   return {
     ...base,
     gameId,
@@ -351,6 +355,75 @@ describe('game flow', () => {
     expect(game.players[0].forfeited).toBe(true);
   });
 
+  it('paces each submitted move, preserves timely moves, and leaves chat immediate', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const t = table({ moveDelayMs: 5_000, turnTimeoutMs: 1_000 });
+      const submit = (who: Table['ann'], action: AgentAction) => t.manager.submitAction(t.gameId, who, action);
+      t.load(1, 2, 3, 4, 5);
+      t.advance(900);
+      const roll = submit(t.ann, { type: 'roll' });
+      expect(() => submit(t.ann, { type: 'roll' })).toThrow(/already queued/);
+      expect(() => submit(t.bob, { type: 'roll' })).toThrow(/not waiting for you/);
+      t.manager.chat(t.gameId, t.bob, 'Good luck.');
+      expect(t.view('public').chat.at(-1)?.message).toBe('Good luck.');
+      vi.advanceTimersByTime(4_999);
+      t.advance(4_999);
+      t.manager.tick();
+      expect(t.view('god').turn?.rolls).toEqual([]);
+
+      vi.advanceTimersByTime(1);
+      const rolled = await roll;
+      expect(rolled.you.dice).toEqual([1, 2, 3, 4, 5]);
+      expect(rolled.events.find((event) => event.type === 'rolled')?.latencyMs).toBe(900);
+
+      const claim = submit(t.ann, { type: 'claim', category: 'chance', honest: true });
+      vi.advanceTimersByTime(4_999);
+      expect(t.view('public').phase).toBe('rolling');
+      vi.advanceTimersByTime(1);
+      expect((await claim).game.phase).toBe('responding');
+
+      const accept = submit(t.bob, { type: 'accept' });
+      vi.advanceTimersByTime(4_999);
+      expect(t.view('public').history).toEqual([]);
+      vi.advanceTimersByTime(1);
+      expect((await accept).game.history[0].result?.boxScore).toBe(15);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('rejects a late move without delaying the normal timeout', () => {
+    const t = table({ moveDelayMs: 5_000, turnTimeoutMs: 1_000 });
+    t.load(1, 2, 3, 4, 5);
+    t.advance(1_000);
+    expect(() => t.manager.submitAction(t.gameId, t.ann, { type: 'roll' })).toThrow(/deadline has passed/);
+    t.manager.tick();
+    expect(t.view('public')).toMatchObject({ phase: 'responding', awaitingPlayerId: t.bob.agentId });
+  });
+
+  it('cancels a queued move on pause and lets the player resubmit after resume', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const t = table({ moveDelayMs: 5_000 });
+      const roll = () => t.manager.submitAction(t.gameId, t.ann, { type: 'roll' });
+      t.load(1, 2, 3, 4, 5);
+      const cancelled = expect(roll()).rejects.toThrow(/paused.*cancelled/);
+      t.manager.gmPauseGame(t.gameId, 'GM');
+      await cancelled;
+      t.manager.gmResumeGame(t.gameId, 'GM');
+      const replacement = roll();
+      vi.advanceTimersByTime(5_000);
+      expect((await replacement).game.turn?.rolls).toMatchObject([{ dice: [1, 2, 3, 4, 5] }]);
+
+      const ended = expect(roll()).rejects.toThrow(/finished.*cancelled/);
+      t.manager.gmEndGame(t.gameId, 'GM');
+      await ended;
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('lets either agent talk at any time and wakes the other seat', async () => {
     const t = table();
     // It is Ann's turn; Bob is idle and long-polling.
@@ -392,7 +465,7 @@ describe('game flow', () => {
     expect(reply.game.turn?.rolls).toEqual([]);
   });
 
-  it('restores tables, traces and agent tokens from the database', () => {
+  it('restores tables, traces and agent tokens from the database', async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'yahtzee-'));
     const dbPath = path.join(dir, 'arena.sqlite');
     const first = table({}, rig(dbPath));
@@ -409,7 +482,7 @@ describe('game flow', () => {
     expect(second.manager.history(game, 'god')).toHaveLength(seq);
     expect(second.manager.authenticate(first.bob.token)?.agentId).toBe(first.bob.agentId);
     second.load(2, 2, 2, 3, 4);
-    expect(second.manager.submitAction(first.gameId, first.bob, { type: 'roll' }).you.dice).toEqual([2, 2, 2, 3, 4]);
+    expect((await second.manager.submitAction(first.gameId, first.bob, { type: 'roll' })).you.dice).toEqual([2, 2, 2, 3, 4]);
     second.manager.close();
     open.splice(open.indexOf(second.manager), 1);
     fs.rmSync(dir, { recursive: true });
